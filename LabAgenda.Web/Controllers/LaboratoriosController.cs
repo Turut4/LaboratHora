@@ -12,6 +12,9 @@ public class LaboratoriosController : Controller
     private const string MensagemVinculo =
         "Não é possível excluir: existem agendamentos vinculados.";
 
+    private const string MensagemNumeroDuplicado =
+        "Já existe um laboratório com este número.";
+
     private readonly AppDbContext _context;
 
     public LaboratoriosController(AppDbContext context)
@@ -52,7 +55,8 @@ public class LaboratoriosController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Create(Laboratorio model)
+    public async Task<IActionResult> Create(
+        [Bind("Numero,Capacidade,Equipamentos")] Laboratorio model)
     {
         model.Numero = (model.Numero ?? string.Empty).Trim();
         model.Equipamentos = string.IsNullOrWhiteSpace(model.Equipamentos)
@@ -61,7 +65,7 @@ public class LaboratoriosController : Controller
 
         if (await _context.Laboratorios.AnyAsync(l => l.Numero == model.Numero))
         {
-            ModelState.AddModelError(nameof(model.Numero), "Já existe um laboratório com este número.");
+            ModelState.AddModelError(nameof(model.Numero), MensagemNumeroDuplicado);
         }
 
         if (!ModelState.IsValid)
@@ -70,7 +74,17 @@ public class LaboratoriosController : Controller
         }
 
         _context.Laboratorios.Add(model);
-        await _context.SaveChangesAsync();
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.EhViolacaoDeUnicidade(out _))
+        {
+            // Corrida entre a checagem acima e o INSERT: o índice único é a garantia final.
+            ModelState.AddModelError(nameof(model.Numero), MensagemNumeroDuplicado);
+            return View(model);
+        }
 
         TempData["Sucesso"] = "Laboratório criado com sucesso.";
         return RedirectToAction(nameof(Index));
@@ -91,7 +105,8 @@ public class LaboratoriosController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Edit(int id, Laboratorio model)
+    public async Task<IActionResult> Edit(
+        int id, [Bind("Id,Numero,Capacidade,Equipamentos")] Laboratorio model)
     {
         if (id != model.Id)
         {
@@ -111,7 +126,7 @@ public class LaboratoriosController : Controller
 
         if (await _context.Laboratorios.AnyAsync(l => l.Numero == model.Numero && l.Id != id))
         {
-            ModelState.AddModelError(nameof(model.Numero), "Já existe um laboratório com este número.");
+            ModelState.AddModelError(nameof(model.Numero), MensagemNumeroDuplicado);
         }
 
         if (!ModelState.IsValid)
@@ -122,7 +137,16 @@ public class LaboratoriosController : Controller
         laboratorio.Numero = model.Numero;
         laboratorio.Capacidade = model.Capacidade;
         laboratorio.Equipamentos = model.Equipamentos;
-        await _context.SaveChangesAsync();
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.EhViolacaoDeUnicidade(out _))
+        {
+            ModelState.AddModelError(nameof(model.Numero), MensagemNumeroDuplicado);
+            return View(model);
+        }
 
         TempData["Sucesso"] = "Laboratório atualizado com sucesso.";
         return RedirectToAction(nameof(Index));
@@ -161,7 +185,17 @@ public class LaboratoriosController : Controller
         }
 
         _context.Laboratorios.Remove(laboratorio);
-        await _context.SaveChangesAsync();
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.EhViolacaoDeChaveEstrangeira())
+        {
+            // Corrida com a criação de um agendamento entre a checagem e o DELETE.
+            TempData["Erro"] = MensagemVinculo;
+            return RedirectToAction(nameof(Index));
+        }
 
         TempData["Sucesso"] = "Laboratório excluído com sucesso.";
         return RedirectToAction(nameof(Index));
