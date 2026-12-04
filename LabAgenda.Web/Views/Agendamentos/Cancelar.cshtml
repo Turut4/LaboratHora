@@ -1,0 +1,60 @@
+@model CancelamentoVM
+@{
+    ViewData["Title"] = "Cancelar agendamento";
+    var agendamento = Model.Agendamento;
+}
+
+<h1 class="h3 mb-3">Cancelar agendamento</h1>
+
+<div class="row">
+    <div class="col-12 col-lg-8">
+        <div class="alert alert-warning">
+            O cancelamento não exclui o registro; ele fica marcado como <strong>Cancelado</strong>.
+        </div>
+
+        @if (agendamento is not null)
+        {
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-3">Laboratório</dt>
+                        <dd class="col-sm-9">@agendamento.Laboratorio?.Numero</dd>
+
+                        <dt class="col-sm-3">Data</dt>
+                        <dd class="col-sm-9">@agendamento.Data.ToString("dd/MM/yyyy")</dd>
+
+                        <dt class="col-sm-3">Horário</dt>
+                        <dd class="col-sm-9">@($"{agendamento.HoraInicio:HH:mm}–{agendamento.HoraFim:HH:mm}")</dd>
+
+                        <dt class="col-sm-3">Motivo</dt>
+                        <dd class="col-sm-9">@agendamento.Motivo</dd>
+
+                        <dt class="col-sm-3">Solicitante</dt>
+                        <dd class="col-sm-9">@agendamento.Usuario?.Nome</dd>
+                    </dl>
+                </div>
+            </div>
+        }
+
+        <form asp-action="Cancelar" asp-route-id="@Model.AgendamentoId" method="post">
+            <input type="hidden" asp-for="AgendamentoId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Justificativa" class="form-label"></label>
+                <textarea asp-for="Justificativa" class="form-control" rows="3"
+                          placeholder="Explique o motivo do cancelamento (mínimo 5 caracteres)."></textarea>
+                <span asp-validation-for="Justificativa" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger">Confirmar cancelamento</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
