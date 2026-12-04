@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: labagenda-postgres
+    environment:
+      POSTGRES_DB: labagenda
+      POSTGRES_USER: labagenda
+      POSTGRES_PASSWORD: labagenda
+    ports:
+      - "5433:5432"
+    volumes:
+      - labagenda-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U labagenda -d labagenda"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  labagenda-pgdata:
