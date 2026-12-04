@@ -1,0 +1,50 @@
+@model IEnumerable<Laboratorio>
+@{
+    ViewData["Title"] = "Laboratórios";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Laboratórios</h1>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary">Novo laboratório</a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Nenhum laboratório cadastrado.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Número</th>
+                    <th scope="col">Capacidade</th>
+                    <th scope="col">Equipamentos</th>
+                    <th scope="col" class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var laboratorio in Model)
+                {
+                    <tr>
+                        <td>@laboratorio.Numero</td>
+                        <td>@laboratorio.Capacidade</td>
+                        <td>@(string.IsNullOrWhiteSpace(laboratorio.Equipamentos) ? "—" : laboratorio.Equipamentos)</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Details" asp-route-id="@laboratorio.Id" class="btn btn-sm btn-outline-secondary">Detalhes</a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@laboratorio.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                                <a asp-action="Delete" asp-route-id="@laboratorio.Id" class="btn btn-sm btn-outline-danger">Excluir</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

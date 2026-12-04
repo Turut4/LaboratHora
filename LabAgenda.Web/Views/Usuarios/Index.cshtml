@@ -1,0 +1,58 @@
+@model IEnumerable<Usuario>
+@{
+    ViewData["Title"] = "Usuários";
+    var usuarioAtualId = (int)ViewBag.UsuarioAtualId;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Usuários</h1>
+    <a asp-action="Create" class="btn btn-primary">Novo usuário</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Nenhum usuário cadastrado.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Nome</th>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">Matrícula</th>
+                    <th scope="col">Papel</th>
+                    <th scope="col" class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var usuario in Model)
+                {
+                    <tr>
+                        <td>@usuario.Nome</td>
+                        <td>@usuario.Email</td>
+                        <td>@usuario.Matricula</td>
+                        <td>
+                            @if (usuario.Papel == Papel.Admin)
+                            {
+                                <span class="badge bg-primary">Admin</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Professor</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@usuario.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                            @if (usuario.Id != usuarioAtualId)
+                            {
+                                <a asp-action="Delete" asp-route-id="@usuario.Id" class="btn btn-sm btn-outline-danger">Excluir</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
