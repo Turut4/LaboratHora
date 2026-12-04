@@ -1,0 +1,21 @@
+# .NET build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# IDEs
+.idea/
+.vscode/
+
+# Segredos locais
+.env
+appsettings.*.local.json
+*.local.json
+
+# Artefatos do fluxo SDD
+.superpowers/
+
+# SO
+.DS_Store
