@@ -166,3 +166,10 @@ Fluxo mínimo de aceite:
 - PostgreSQL: `docker compose stop` (mantém o volume e os dados) ou
   `docker compose down` (remove o container, mas preserva o volume nomeado).
   Evite `docker compose down -v` se quiser manter os dados.
+
+## 8. Documentação de estudo
+
+O índice comentado, o glossário e as trilhas de estudo estão em
+[docs/estudo/README.md](docs/estudo/README.md). Para o roteiro de demonstração e
+as perguntas prováveis da apresentação, veja
+[docs/estudo/09-guia-de-apresentacao.md](docs/estudo/09-guia-de-apresentacao.md).
