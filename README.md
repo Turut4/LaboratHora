@@ -148,7 +148,8 @@ Fluxo mínimo de aceite:
 2. Entrar com o admin do seed.
 3. Criar dois professores (por exemplo, `prof1` e `prof2`) em **Usuários** e um
    laboratório em **Laboratórios**.
-4. Sair e entrar como `prof1`; criar um agendamento.
+4. Sair e entrar como `prof1`; criar um agendamento e guardar o `{id}` que aparece no
+   link **Cancelar** (ou na URL da página de cancelamento).
 5. Repetir o mesmo horário/laboratório: o sistema deve recusar com a mensagem de
    conflito. Horários encostados (10:00–11:00 e 11:00–12:00) são permitidos.
 6. Sair e entrar como `prof2`; como o botão de cancelar não aparece para quem não é
