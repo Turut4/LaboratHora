@@ -1,0 +1,162 @@
+# LabAgenda
+
+Sistema web de agendamento de laboratórios acadêmicos. Permite que administradores
+gerenciem usuários e laboratórios e que professores reservem horários, com bloqueio
+de conflitos, cancelamento com justificativa e notificações por e-mail.
+
+## Stack
+
+- **.NET 10** (LTS) com **ASP.NET Core MVC** (Razor + Bootstrap 5)
+- **PostgreSQL 17** via Docker Compose
+- **Entity Framework Core** com **Npgsql** (Code First + migrations)
+- Autenticação por **cookie** com claims e `PasswordHasher<Usuario>` (PBKDF2)
+- E-mail pela API HTTP do **Resend**, via `HttpClient` tipado
+
+## Pré-requisitos
+
+- [.NET SDK 10](https://dotnet.microsoft.com/download)
+- Docker com Docker Compose
+- Porta **5433** livre no host
+
+## 1. Subir o PostgreSQL
+
+Na raiz do repositório:
+
+```bash
+docker compose up -d
+```
+
+O serviço `postgres` do compose publica a porta **5433** no host (mapeada para a 5432
+dentro do container). A escolha da 5433 evita conflito com a 5432, que pode estar
+ocupada por outro projeto. **Não altere nem pare o container `dentistok-postgres`**,
+caso ele exista nesta máquina; o Postgres do LabAgenda é o container
+`labagenda-postgres`.
+
+Para conferir:
+
+```bash
+docker compose ps
+```
+
+## 2. Restaurar as ferramentas e configurar os segredos
+
+Restaure a ferramenta local `dotnet-ef` (útil para comandos manuais de migration):
+
+```bash
+dotnet tool restore
+```
+
+Os segredos ficam em **user-secrets**, fora do Git. Rode na raiz do repositório:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=labagenda;Username=labagenda;Password=labagenda" --project LabAgenda.Web
+dotnet user-secrets set "SeedAdmin:Email" "admin@labagenda.local" --project LabAgenda.Web
+dotnet user-secrets set "SeedAdmin:Senha" "Admin@123" --project LabAgenda.Web
+```
+
+Opcional, para envio real de e-mail (veja a seção do Resend):
+
+```bash
+dotnet user-secrets set "Resend:ApiKey" "re_sua_chave_aqui" --project LabAgenda.Web
+```
+
+`SeedAdmin:Nome` já tem o valor padrão `Administrador` em `appsettings.json`. O
+`Resend:From` também já vem configurado como `LabAgenda <onboarding@resend.dev>`.
+
+## 3. Rodar a aplicação
+
+```bash
+dotnet run --project LabAgenda.Web
+```
+
+Ao iniciar, o `SeedData` aplica automaticamente as migrations pendentes
+(`Database.MigrateAsync()`) e cria o administrador caso ainda não exista nenhum.
+
+Acesse <http://localhost:5028>.
+
+Para usar o perfil HTTPS (`https://localhost:7014`), rode
+`dotnet run --project LabAgenda.Web --launch-profile https`; ele exige um
+certificado de desenvolvimento confiável (`dotnet dev-certs https --trust`).
+
+Para usar outra porta (por exemplo, 5080), informe `--urls`:
+
+```bash
+dotnet run --project LabAgenda.Web --urls http://localhost:5080
+```
+
+Se preferir aplicar as migrations manualmente:
+
+```bash
+dotnet ef database update --project LabAgenda.Web
+```
+
+### Credenciais do seed local
+
+| Campo | Valor |
+|---|---|
+| E-mail | `admin@labagenda.local` |
+| Senha | `Admin@123` |
+
+A senha **não** está no repositório: ela vem do user-secret `SeedAdmin:Senha`
+(configurado acima). Essas credenciais são apenas para demonstração local; troque a
+senha fora desse cenário.
+
+## 4. Resend (e-mail)
+
+O aplicativo sobe normalmente **sem** `Resend:ApiKey`. Nesse caso, o agendamento é
+salvo e a falha de envio é apenas registrada no log, com um aviso ao usuário
+(“Agendamento salvo, mas o e-mail não pôde ser enviado.”). O envio real de e-mail não
+faz parte do fluxo obrigatório para a demonstração.
+
+Limitações do Resend sem domínio verificado:
+
+- O remetente precisa ser `onboarding@resend.dev`.
+- Só é possível enviar para o **e-mail da própria conta Resend**.
+
+Por isso, para demonstrar o envio real, cadastre como usuário de teste o mesmo e-mail
+da conta Resend. Com uma chave válida e um usuário com esse e-mail, a confirmação e o
+cancelamento enviam mensagens de verdade.
+
+## 5. Onde cada requisito da prova está implementado
+
+| Requisito | Arquivo / trecho |
+|---|---|
+| Login, logout e acesso negado | `LabAgenda.Web/Controllers/AccountController.cs`; views em `Views/Account/` |
+| Autenticação por cookie e claims | `LabAgenda.Web/Program.cs` (`AddAuthentication().AddCookie()`); claims em `AccountController.Login` |
+| Hash de senha (nunca texto puro) | `LabAgenda.Web/Controllers/AccountController.cs` e `UsuariosController.cs` (`PasswordHasher<Usuario>`) |
+| CRUD de usuários (somente Admin) | `LabAgenda.Web/Controllers/UsuariosController.cs`; views em `Views/Usuarios/` |
+| CRUD de laboratórios | `LabAgenda.Web/Controllers/LaboratoriosController.cs`; views em `Views/Laboratorios/` |
+| Criação e listagem de agendamentos | `LabAgenda.Web/Controllers/AgendamentosController.cs`; `Views/Agendamentos/` |
+| Regra de conflito de horário | `LabAgenda.Web/Services/AgendamentoService.cs` (`CriarAsync`) |
+| Cancelamento com justificativa e autorização | `AgendamentoService.CancelarAsync`; `AgendamentosController.Cancelar` (GET/POST) |
+| Envio de e-mail (Resend) | `LabAgenda.Web/Services/ResendEmailService.cs`, `IEmailService.cs` e templates em `AgendamentoService` |
+| Seed do administrador | `LabAgenda.Web/Data/SeedData.cs`; configuração em `appsettings.json` |
+| Banco, migrations e FKs Restrict | `LabAgenda.Web/Data/AppDbContext.cs`; `LabAgenda.Web/Migrations/`; `docker-compose.yml` |
+| UX: navbar, alertas, responsividade, validação | `Views/Shared/_Layout.cshtml`; `Views/**/*.cshtml` (`table-responsive`, `_ValidationScriptsPartial`); `wwwroot/css/site.css` |
+
+## 6. Verificação e aceite
+
+Build sem warnings:
+
+```bash
+dotnet build LabAgenda.Web --nologo
+```
+
+Fluxo mínimo de aceite:
+
+1. `docker compose up -d` e `dotnet run --project LabAgenda.Web`.
+2. Entrar com o admin do seed.
+3. Criar um professor em **Usuários** e um laboratório em **Laboratórios**.
+4. Sair e entrar como professor; criar um agendamento.
+5. Repetir o mesmo horário/laboratório: o sistema deve recusar com a mensagem de
+   conflito. Horários encostados (10:00–11:00 e 11:00–12:00) são permitidos.
+6. Cancelar o agendamento com justificativa; tentar cancelar o agendamento de outro
+   professor e confirmar o acesso negado.
+7. Conferir o aviso de e-mail quando `Resend:ApiKey` não estiver configurada.
+
+## 7. Como parar
+
+- Aplicação: `Ctrl+C` no terminal do `dotnet run`.
+- PostgreSQL: `docker compose stop` (mantém o volume e os dados) ou
+  `docker compose down` (remove o container, mas preserva o volume nomeado).
+  Evite `docker compose down -v` se quiser manter os dados.

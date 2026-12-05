@@ -2,18 +2,12 @@
     ViewData["Title"] = "Início";
 }
 
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <div class="text-center mt-4">
-        <h1 class="display-5">Olá, @User.Identity.Name!</h1>
-        <p class="lead">Bem-vindo ao LabAgenda, o sistema de agendamento de laboratórios.</p>
-    </div>
-}
-else
-{
-    <div class="text-center mt-4">
-        <h1 class="display-5">LabAgenda</h1>
-        <p class="lead">Sistema de agendamento de laboratórios.</p>
-        <a asp-controller="Account" asp-action="Login" class="btn btn-primary">Entrar</a>
-    </div>
-}
+<div class="text-center mt-4">
+    <h1 class="display-5">LabAgenda</h1>
+    <p class="lead">Sistema de agendamento de laboratórios.</p>
+    <p class="text-muted">
+        O acesso é feito com a conta cadastrada pelo administrador.
+        Não há cadastro público.
+    </p>
+    <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-lg">Entrar</a>
+</div>
