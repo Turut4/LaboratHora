@@ -27,10 +27,10 @@ docker compose up -d
 ```
 
 O serviço `postgres` do compose publica a porta **5433** no host (mapeada para a 5432
-dentro do container). A escolha da 5433 evita conflito com a 5432, que pode estar
-ocupada por outro projeto. **Não altere nem pare o container `dentistok-postgres`**,
-caso ele exista nesta máquina; o Postgres do LabAgenda é o container
-`labagenda-postgres`.
+dentro do container), evitando conflito com um PostgreSQL que já esteja usando a porta
+5432. O container do projeto é o `labagenda-postgres`. Se a porta 5433 também estiver
+ocupada, ajuste a porta publicada no `docker-compose.yml` e a connection string nos
+user-secrets (seção 2).
 
 Para conferir:
 
@@ -156,7 +156,9 @@ Fluxo mínimo de aceite:
    dono, acesse diretamente `/Agendamentos/Cancelar/{id}` do agendamento do `prof1` e
    confirme o acesso negado.
 7. Sair e entrar como `prof1`; cancelar o próprio agendamento com justificativa.
-8. Conferir o aviso de e-mail quando `Resend:ApiKey` não estiver configurada.
+8. Observar o aviso de e-mail, que aparece logo após criar ou cancelar um agendamento
+   quando `Resend:ApiKey` não está configurada. Se ele já tiver sido exibido, repita
+   uma dessas operações para vê-lo novamente.
 
 ## 7. Como parar
 
