@@ -1,0 +1,69 @@
+@model AgendamentoFormVM
+@{
+    ViewData["Title"] = "Editar agendamento";
+    var laboratorios = ViewBag.Laboratorios as IEnumerable<Laboratorio> ?? Enumerable.Empty<Laboratorio>();
+}
+
+<header class="page-header">
+    <div>
+        <h1>Editar agendamento</h1>
+        <p>Escolha o laboratório e informe o período desejado. O sistema verificará conflitos antes de salvar.</p>
+    </div>
+</header>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="surface-card form-card form-card-wide">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+    <div class="mb-3">
+        <label asp-for="LaboratorioId" class="form-label"></label>
+        <select asp-for="LaboratorioId" class="form-select">
+            <option value="">Selecione um laboratório</option>
+            @foreach (var laboratorio in laboratorios)
+            {
+                <option value="@laboratorio.Id"
+                        selected="@(laboratorio.Id == Model.LaboratorioId)">
+                    @laboratorio.Numero — capacidade @laboratorio.Capacidade
+                </option>
+            }
+        </select>
+        <span asp-validation-for="LaboratorioId" class="field-validation-error"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-12 col-md-4 mb-3">
+            <label asp-for="Data" class="form-label"></label>
+            <input asp-for="Data" type="date" class="form-control" />
+            <span asp-validation-for="Data" class="field-validation-error"></span>
+        </div>
+
+        <div class="col-6 col-md-4 mb-3">
+            <label asp-for="HoraInicio" class="form-label"></label>
+            <input asp-for="HoraInicio" type="time" class="form-control" />
+            <span asp-validation-for="HoraInicio" class="field-validation-error"></span>
+        </div>
+
+        <div class="col-6 col-md-4 mb-3">
+            <label asp-for="HoraFim" class="form-label"></label>
+            <input asp-for="HoraFim" type="time" class="form-control" />
+            <span asp-validation-for="HoraFim" class="field-validation-error"></span>
+        </div>
+    </div>
+
+    <div>
+        <label asp-for="Motivo" class="form-label"></label>
+        <textarea asp-for="Motivo" class="form-control" rows="4"
+                  placeholder="Aula, evento ou atividade que justifique a reserva."></textarea>
+        <div class="form-text">Descreva a finalidade da reserva em até 300 caracteres.</div>
+        <span asp-validation-for="Motivo" class="field-validation-error"></span>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Salvar alterações</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

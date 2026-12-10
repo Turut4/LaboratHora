@@ -23,37 +23,10 @@ public class AgendamentoService
 
     public async Task<Resultado> CriarAsync(Agendamento novo)
     {
-        if (novo.HoraFim <= novo.HoraInicio)
+        var erro = await ValidarHorarioAsync(novo);
+        if (erro is not null)
         {
-            return new Resultado(false, "O horário de fim deve ser depois do horário de início.");
-        }
-
-        if (novo.Data.ToDateTime(novo.HoraInicio) < DateTime.Now)
-        {
-            return new Resultado(false, "O início do agendamento não pode estar no passado.");
-        }
-
-        var conflito = await _context.Agendamentos
-            .AsNoTracking()
-            .Where(a => a.LaboratorioId == novo.LaboratorioId
-                        && a.Data == novo.Data
-                        && a.Status == StatusAgendamento.Confirmado
-                        && novo.HoraInicio < a.HoraFim
-                        && novo.HoraFim > a.HoraInicio)
-            .Select(a => new
-            {
-                a.HoraInicio,
-                a.HoraFim,
-                UsuarioNome = a.Usuario!.Nome
-            })
-            .FirstOrDefaultAsync();
-
-        if (conflito is not null)
-        {
-            return new Resultado(
-                false,
-                $"Laboratório já reservado nesse horário " +
-                $"({conflito.HoraInicio:HH:mm}\u2013{conflito.HoraFim:HH:mm} por {conflito.UsuarioNome}).");
+            return new Resultado(false, erro);
         }
 
         novo.Status = StatusAgendamento.Confirmado;
@@ -70,7 +43,68 @@ public class AgendamentoService
         return await EnviarEmailAsync(
             salvo.Usuario!.Email,
             "Agendamento confirmado — LaboratHora",
-            MontarHtmlConfirmacao(salvo));
+            MontarHtmlConfirmacao(salvo, "Agendamento confirmado", "foi confirmado"));
+    }
+
+    public static string? MotivoBloqueioEdicao(Agendamento agendamento)
+    {
+        if (agendamento.Status == StatusAgendamento.Cancelado)
+        {
+            return "Agendamento cancelado não pode ser editado.";
+        }
+
+        if (agendamento.Data.ToDateTime(agendamento.HoraInicio) < DateTime.Now)
+        {
+            return "Agendamento já iniciado não pode ser editado.";
+        }
+
+        return null;
+    }
+
+    public async Task<Resultado> EditarAsync(Agendamento dados, int usuarioId, bool isAdmin)
+    {
+        var agendamento = await _context.Agendamentos.FindAsync(dados.Id);
+
+        if (agendamento is null)
+        {
+            return new Resultado(false, "Agendamento não encontrado.");
+        }
+
+        if (!isAdmin && agendamento.UsuarioId != usuarioId)
+        {
+            return new Resultado(false, NaoAutorizado: true);
+        }
+
+        var bloqueio = MotivoBloqueioEdicao(agendamento);
+        if (bloqueio is not null)
+        {
+            return new Resultado(false, bloqueio);
+        }
+
+        var erro = await ValidarHorarioAsync(dados);
+        if (erro is not null)
+        {
+            return new Resultado(false, erro);
+        }
+
+        // Dono, status e data de criação não mudam na edição.
+        agendamento.LaboratorioId = dados.LaboratorioId;
+        agendamento.Data = dados.Data;
+        agendamento.HoraInicio = dados.HoraInicio;
+        agendamento.HoraFim = dados.HoraFim;
+        agendamento.Motivo = dados.Motivo;
+        await _context.SaveChangesAsync();
+
+        var salvo = await _context.Agendamentos
+            .AsNoTracking()
+            .Include(a => a.Usuario)
+            .Include(a => a.Laboratorio)
+            .FirstAsync(a => a.Id == agendamento.Id);
+
+        return await EnviarEmailAsync(
+            salvo.Usuario!.Email,
+            "Agendamento alterado — LaboratHora",
+            MontarHtmlConfirmacao(salvo, "Agendamento alterado", "foi alterado"));
     }
 
     public async Task<Resultado> CancelarAsync(
@@ -122,6 +156,43 @@ public class AgendamentoService
             MontarHtmlCancelamento(agendamento, usuarioNome));
     }
 
+    private async Task<string?> ValidarHorarioAsync(Agendamento agendamento)
+    {
+        if (agendamento.HoraFim <= agendamento.HoraInicio)
+        {
+            return "O horário de fim deve ser depois do horário de início.";
+        }
+
+        if (agendamento.Data.ToDateTime(agendamento.HoraInicio) < DateTime.Now)
+        {
+            return "O início do agendamento não pode estar no passado.";
+        }
+
+        var conflito = await _context.Agendamentos
+            .AsNoTracking()
+            .Where(a => a.Id != agendamento.Id
+                        && a.LaboratorioId == agendamento.LaboratorioId
+                        && a.Data == agendamento.Data
+                        && a.Status == StatusAgendamento.Confirmado
+                        && agendamento.HoraInicio < a.HoraFim
+                        && agendamento.HoraFim > a.HoraInicio)
+            .Select(a => new
+            {
+                a.HoraInicio,
+                a.HoraFim,
+                UsuarioNome = a.Usuario!.Nome
+            })
+            .FirstOrDefaultAsync();
+
+        if (conflito is not null)
+        {
+            return $"Laboratório já reservado nesse horário " +
+                $"({conflito.HoraInicio:HH:mm}\u2013{conflito.HoraFim:HH:mm} por {conflito.UsuarioNome}).";
+        }
+
+        return null;
+    }
+
     private async Task<Resultado> EnviarEmailAsync(string para, string assunto, string html)
     {
         try
@@ -137,7 +208,7 @@ public class AgendamentoService
         }
     }
 
-    private static string MontarHtmlConfirmacao(Agendamento agendamento)
+    private static string MontarHtmlConfirmacao(Agendamento agendamento, string titulo, string situacao)
     {
         var usuario = WebUtility.HtmlEncode(agendamento.Usuario!.Nome);
         var laboratorio = WebUtility.HtmlEncode(agendamento.Laboratorio!.Numero);
@@ -145,9 +216,9 @@ public class AgendamentoService
 
         return $"""
             <div style="font-family: Arial, sans-serif; color: #222; line-height: 1.5;">
-              <h2 style="color: #198754;">Agendamento confirmado</h2>
+              <h2 style="color: #198754;">{titulo}</h2>
               <p>Olá, {usuario}!</p>
-              <p>Seu agendamento no LaboratHora foi confirmado.</p>
+              <p>Seu agendamento no LaboratHora {situacao}.</p>
               <ul>
                 <li><strong>Laboratório:</strong> {laboratorio}</li>
                 <li><strong>Data:</strong> {agendamento.Data:dd/MM/yyyy}</li>

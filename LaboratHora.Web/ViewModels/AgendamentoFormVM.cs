@@ -4,6 +4,8 @@ namespace LaboratHora.Web.ViewModels;
 
 public class AgendamentoFormVM
 {
+    public int Id { get; set; }
+
     // Só o Admin pode escolher; para Professor o controller força o usuário logado.
     [Display(Name = "Agendar para")]
     public int? UsuarioId { get; set; }

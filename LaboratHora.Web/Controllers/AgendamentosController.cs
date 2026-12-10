@@ -123,6 +123,93 @@ public class AgendamentosController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    public async Task<IActionResult> Edit(int id)
+    {
+        var agendamento = await BuscarComDetalhesAsync(id);
+        if (agendamento is null)
+        {
+            return NotFound();
+        }
+
+        if (!PodeAlterar(agendamento))
+        {
+            return Forbid();
+        }
+
+        var bloqueio = AgendamentoService.MotivoBloqueioEdicao(agendamento);
+        if (bloqueio is not null)
+        {
+            TempData["Erro"] = bloqueio;
+            return RedirectToAction(nameof(Index));
+        }
+
+        await CarregarLaboratoriosAsync();
+        return View(new AgendamentoFormVM
+        {
+            Id = agendamento.Id,
+            LaboratorioId = agendamento.LaboratorioId,
+            Data = agendamento.Data,
+            HoraInicio = agendamento.HoraInicio,
+            HoraFim = agendamento.HoraFim,
+            Motivo = agendamento.Motivo
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit([FromRoute] int id, AgendamentoFormVM model)
+    {
+        if (id != model.Id)
+        {
+            return BadRequest();
+        }
+
+        if (model.LaboratorioId.HasValue
+            && !await _context.Laboratorios.AnyAsync(l => l.Id == model.LaboratorioId.Value))
+        {
+            ModelState.AddModelError(nameof(model.LaboratorioId), "Laboratório inválido.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await CarregarLaboratoriosAsync();
+            return View(model);
+        }
+
+        var resultado = await _agendamentoService.EditarAsync(
+            new Agendamento
+            {
+                Id = id,
+                LaboratorioId = model.LaboratorioId!.Value,
+                Data = model.Data!.Value,
+                HoraInicio = model.HoraInicio!.Value,
+                HoraFim = model.HoraFim!.Value,
+                Motivo = model.Motivo.Trim()
+            },
+            UsuarioAtualId,
+            User.IsInRole("Admin"));
+
+        if (resultado.NaoAutorizado)
+        {
+            return Forbid();
+        }
+
+        if (!resultado.Sucesso)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                resultado.Erro ?? "Não foi possível editar o agendamento.");
+            await CarregarLaboratoriosAsync();
+            return View(model);
+        }
+
+        TempData[resultado.EmailFalhou ? "Aviso" : "Sucesso"] = resultado.EmailFalhou
+            ? MensagemEmailFalhou
+            : "Agendamento atualizado com sucesso.";
+
+        return RedirectToAction(nameof(Index));
+    }
+
     public async Task<IActionResult> Cancelar(int id)
     {
         var agendamento = await BuscarComDetalhesAsync(id);
@@ -131,7 +218,7 @@ public class AgendamentosController : Controller
             return NotFound();
         }
 
-        if (!PodeCancelar(agendamento))
+        if (!PodeAlterar(agendamento))
         {
             return Forbid();
         }
@@ -164,7 +251,7 @@ public class AgendamentosController : Controller
             return NotFound();
         }
 
-        if (!PodeCancelar(agendamento))
+        if (!PodeAlterar(agendamento))
         {
             return Forbid();
         }
@@ -212,7 +299,7 @@ public class AgendamentosController : Controller
     private int UsuarioAtualId =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 
-    private bool PodeCancelar(Agendamento agendamento) =>
+    private bool PodeAlterar(Agendamento agendamento) =>
         User.IsInRole("Admin") || agendamento.UsuarioId == UsuarioAtualId;
 
     private async Task<Agendamento?> BuscarComDetalhesAsync(int id) =>

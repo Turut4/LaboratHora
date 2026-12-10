@@ -1,4 +1,5 @@
 @using System.Security.Claims
+@using LaboratHora.Web.Services
 @model IEnumerable<Agendamento>
 @{
     ViewData["Title"] = "Agendamentos";
@@ -12,7 +13,7 @@
 <header class="page-header">
     <div>
         <h1>Agendamentos</h1>
-        <p>Acompanhe as reservas dos laboratórios e gerencie os cancelamentos disponíveis para o seu perfil.</p>
+        <p>Acompanhe as reservas dos laboratórios e gerencie as edições e os cancelamentos disponíveis para o seu perfil.</p>
     </div>
     <a asp-action="Create" class="btn btn-primary">Novo agendamento</a>
 </header>
@@ -71,7 +72,7 @@ else
                 <tbody>
                     @foreach (var agendamento in Model)
                     {
-                        var podeCancelar = isAdmin || agendamento.UsuarioId == usuarioAtualId;
+                        var podeAlterar = isAdmin || agendamento.UsuarioId == usuarioAtualId;
                         <tr>
                             <td class="text-nowrap">@agendamento.Laboratorio?.Numero</td>
                             <td class="text-nowrap">@agendamento.Data.ToString("dd/MM/yyyy")</td>
@@ -89,8 +90,13 @@ else
                                 }
                             </td>
                             <td class="text-end text-nowrap">
-                                @if (agendamento.Status == StatusAgendamento.Confirmado && podeCancelar)
+                                @if (agendamento.Status == StatusAgendamento.Confirmado && podeAlterar)
                                 {
+                                    @if (AgendamentoService.MotivoBloqueioEdicao(agendamento) is null)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@agendamento.Id"
+                                           class="btn btn-sm btn-outline-secondary">Editar</a>
+                                    }
                                     <a asp-action="Cancelar" asp-route-id="@agendamento.Id"
                                        class="btn btn-sm btn-outline-danger">Cancelar</a>
                                 }

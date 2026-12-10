@@ -3,7 +3,7 @@
 ![Logo do LaboratHora, um relógio com um chip no centro](LaboratHora.Web/wwwroot/images/laborathora.png)
 
 Sistema web de agendamento de laboratórios acadêmicos. Permite que administradores
-gerenciem usuários e laboratórios e que professores reservem horários, com bloqueio
+gerenciem usuários e laboratórios e que professores reservem e editem horários, com bloqueio
 de conflitos, cancelamento com justificativa e notificações por e-mail.
 
 ## Stack
@@ -129,7 +129,8 @@ cancelamento enviam mensagens de verdade.
 | CRUD de usuários (somente Admin) | `LaboratHora.Web/Controllers/UsuariosController.cs`; regras em `Services/UsuarioService.cs`; views em `Views/Usuarios/` |
 | CRUD de laboratórios | `LaboratHora.Web/Controllers/LaboratoriosController.cs`; regras em `Services/LaboratorioService.cs`; views em `Views/Laboratorios/` |
 | Criação e listagem de agendamentos | `LaboratHora.Web/Controllers/AgendamentosController.cs`; `Views/Agendamentos/` |
-| Regra de conflito de horário | `LaboratHora.Web/Services/AgendamentoService.cs` (`CriarAsync`) |
+| Regra de conflito de horário | `LaboratHora.Web/Services/AgendamentoService.cs` (`ValidarHorarioAsync`) |
+| Edição de agendamento (dono ou Admin, antes do início) | `AgendamentoService.EditarAsync`; `AgendamentosController.Edit` (GET/POST) |
 | Cancelamento com justificativa e autorização | `AgendamentoService.CancelarAsync`; `AgendamentosController.Cancelar` (GET/POST) |
 | Envio de e-mail (Resend) | `LaboratHora.Web/Services/ResendEmailService.cs`, `IEmailService.cs` e templates em `AgendamentoService` |
 | Seed do administrador | `LaboratHora.Web/Data/SeedData.cs`; configuração em `appsettings.json` |
