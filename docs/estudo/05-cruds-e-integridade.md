@@ -1,6 +1,6 @@
 # 05 — CRUDs, validação e integridade
 
-Este documento cobre os dois CRUDs administrativos do LabAgenda: **Usuários** e **Laboratórios**. O foco não é listar rotas, e sim explicar por que cada decisão existe: ViewModel em vez de entidade, `[Bind]` contra overposting, checagem de duplicidade em duas camadas e exclusão protegida por FK `Restrict`.
+Este documento cobre os dois CRUDs administrativos do LaboratHora: **Usuários** e **Laboratórios**. O foco não é listar rotas, e sim explicar por que cada decisão existe: ViewModel em vez de entidade, `[Bind]` contra overposting, checagem de duplicidade em duas camadas e exclusão protegida por FK `Restrict`.
 
 ## O que você deve saber ao final
 
@@ -17,12 +17,12 @@ Este documento cobre os dois CRUDs administrativos do LabAgenda: **Usuários** e
 
 | Rota | Ação | Autorização | Arquivo |
 |---|---|---|---|
-| `GET /Usuarios` | `Index` | `[Authorize(Roles = "Admin")]` na classe | `LabAgenda.Web/Controllers/UsuariosController.cs:13` e `:33-42` |
+| `GET /Usuarios` | `Index` | `[Authorize(Roles = "Admin")]` na classe | `LaboratHora.Web/Controllers/UsuariosController.cs:13` e `:33-42` |
 | `GET/POST /Usuarios/Create` | `Create` | Admin (herdado da classe) | `UsuariosController.cs:44-103` |
 | `GET/POST /Usuarios/Edit/{id}` | `Edit` | Admin | `UsuariosController.cs:105-202` |
 | `GET /Usuarios/Delete/{id}` | `Delete` (confirmação) | Admin | `UsuariosController.cs:204-219` |
 | `POST /Usuarios/DeleteConfirmed/{id}` | `DeleteConfirmed` | Admin | `UsuariosController.cs:221-268` |
-| `GET /Laboratorios` | `Index` | `[Authorize]` (qualquer logado) | `LabAgenda.Web/Controllers/LaboratoriosController.cs:9` e `:25-33` |
+| `GET /Laboratorios` | `Index` | `[Authorize]` (qualquer logado) | `LaboratHora.Web/Controllers/LaboratoriosController.cs:9` e `:25-33` |
 | `GET /Laboratorios/Details/{id}` | `Details` | qualquer logado | `LaboratoriosController.cs:35-47` |
 | `GET/POST /Laboratorios/Create` | `Create` | `[Authorize(Roles = "Admin")]` na ação | `LaboratoriosController.cs:49-91` |
 | `GET/POST /Laboratorios/Edit/{id}` | `Edit` | Admin | `LaboratoriosController.cs:93-153` |
@@ -31,7 +31,7 @@ Este documento cobre os dois CRUDs administrativos do LabAgenda: **Usuários** e
 
 **Por quê:** o SPEC exige que o Professor **veja** laboratórios (para saber a disponibilidade, mesmo sem poder gerenciá-los), mas não os gerencie. Por isso a classe é `[Authorize]` e apenas as ações de escrita recebem `[Authorize(Roles = "Admin")]`. Já `UsuariosController` inteiro é Admin, porque não existe caso de uso de Professor listar usuários.
 
-**Alternativa descartada:** esconder os links na view e deixar as ações abertas. Isso seria apenas UX; um POST forjado continuaria funcionando. A regra do projeto é autorizar no controller — esconder botão é conveniência (`LabAgenda.Web/Views/Laboratorios/Index.cshtml:8-11` e `:39-43`).
+**Alternativa descartada:** esconder os links na view e deixar as ações abertas. Isso seria apenas UX; um POST forjado continuaria funcionando. A regra do projeto é autorizar no controller — esconder botão é conveniência (`LaboratHora.Web/Views/Laboratorios/Index.cshtml:8-11` e `:39-43`).
 
 **Trade-off:** repetir `[Authorize(Roles = "Admin")]` em cada ação de laboratório é verboso, mas deixa explícito no código quais ações mudam privilégio. A alternativa (classe Admin + `[AllowAnonymous]`/política para leitura) exigiria uma política customizada e mais conceitos para defender.
 
@@ -39,10 +39,10 @@ Este documento cobre os dois CRUDs administrativos do LabAgenda: **Usuários** e
 
 ## 2. `UsuarioFormVM`: por que um ViewModel
 
-A entidade `Usuario` tem `SenhaHash` (`LabAgenda.Web/Models/Usuario.cs:22-23`). Se o formulário usasse a entidade, o binder tentaria preencher `SenhaHash` a partir do POST — um atacante poderia enviar `SenhaHash=...` e gravar um hash escolhido, ou o formulário precisaria de campos que não devem existir. O ViewModel resolve isso por construção: ele simplesmente **não tem** `SenhaHash`.
+A entidade `Usuario` tem `SenhaHash` (`LaboratHora.Web/Models/Usuario.cs:22-23`). Se o formulário usasse a entidade, o binder tentaria preencher `SenhaHash` a partir do POST — um atacante poderia enviar `SenhaHash=...` e gravar um hash escolhido, ou o formulário precisaria de campos que não devem existir. O ViewModel resolve isso por construção: ele simplesmente **não tem** `SenhaHash`.
 
 ```csharp
-// LabAgenda.Web/ViewModels/UsuarioFormVM.cs:6-34 (resumido)
+// LaboratHora.Web/ViewModels/UsuarioFormVM.cs:6-34 (resumido)
 public class UsuarioFormVM
 {
     public int? Id { get; set; }                       // null no Create
@@ -63,11 +63,11 @@ public class UsuarioFormVM
 | `Papel` | `enum` Admin/Professor | validado por `EnumDataType` |
 | `Senha?` | obrigatória no Create, opcional no Edit | vazio no Edit = mantém hash atual |
 
-**Senha opcional no Edit:** o formulário mostra “Deixe em branco para manter a senha atual” (`LabAgenda.Web/Views/Usuarios/Edit.cshtml:38-43`), e o controller só regrava o hash quando há valor (`UsuariosController.cs:185-188`). Sem essa regra, editar o nome apagaria a senha do usuário.
+**Senha opcional no Edit:** o formulário mostra “Deixe em branco para manter a senha atual” (`LaboratHora.Web/Views/Usuarios/Edit.cshtml:38-43`), e o controller só regrava o hash quando há valor (`UsuariosController.cs:185-188`). Sem essa regra, editar o nome apagaria a senha do usuário.
 
 **Hash:** `new PasswordHasher<Usuario>().HashPassword(usuario, senha)` (`UsuariosController.cs:26` e `:86`). É o PBKDF2 do ASP.NET Core, sem trazer o Identity completo — decisão registrada no `SPEC.md` §1. O hash nunca é exibido: não existe campo para ele em nenhuma view.
 
-**Normalização:** `Normalizar` faz `Trim()` em tudo e `ToLowerInvariant()` no e-mail (`UsuariosController.cs:289-294`), chamada antes das validações no Create (`:53`) e no Edit (`:138`). O login também baixa o e-mail antes de consultar (`LabAgenda.Web/Controllers/AccountController.cs:48-49`), então `Admin@X` e `admin@x` são a mesma conta. **Trade-off:** normalizar no controller, e não num `ValueConverter` do EF, mantém o comportamento visível e simples; o custo é depender de todo caminho de escrita chamar `Normalizar`.
+**Normalização:** `Normalizar` faz `Trim()` em tudo e `ToLowerInvariant()` no e-mail (`UsuariosController.cs:289-294`), chamada antes das validações no Create (`:53`) e no Edit (`:138`). O login também baixa o e-mail antes de consultar (`LaboratHora.Web/Controllers/AccountController.cs:48-49`), então `Admin@X` e `admin@x` são a mesma conta. **Trade-off:** normalizar no controller, e não num `ValueConverter` do EF, mantém o comportamento visível e simples; o custo é depender de todo caminho de escrita chamar `Normalizar`.
 
 ---
 
@@ -81,7 +81,7 @@ public class UsuarioFormVM
 Trecho do Create de laboratório:
 
 ```csharp
-// LabAgenda.Web/Controllers/LaboratoriosController.cs:55-76 (resumido)
+// LaboratHora.Web/Controllers/LaboratoriosController.cs:55-76 (resumido)
 [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Admin")]
 public async Task<IActionResult> Create(
     [Bind("Numero,Capacidade,Equipamentos")] Laboratorio model)
@@ -110,10 +110,10 @@ Sem `[Bind]`, o `Id` enviado no POST seria aceito no Create (permitindo escolher
 O fluxo tem duas camadas deliberadas:
 
 1. **Checagem amigável** com `AnyAsync` antes de salvar, adicionando erro em `ModelState` (`UsuariosController.cs:64-72`, `:145-153`; `LaboratoriosController.cs:66-69`, `:127-130`).
-2. **Garantia final** no banco: índice único em `Email`, `Matricula` (`LabAgenda.Web/Data/AppDbContext.cs:26-28`) e `Numero` (`:37-38`), criados na migration `LabAgenda.Web/Migrations/20261204231458_Inicial.cs:90-106`. O `catch` traduz a violação para `ModelState`.
+2. **Garantia final** no banco: índice único em `Email`, `Matricula` (`LaboratHora.Web/Data/AppDbContext.cs:26-28`) e `Numero` (`:37-38`), criados na migration `LaboratHora.Web/Migrations/20261204231458_Inicial.cs:90-106`. O `catch` traduz a violação para `ModelState`.
 
 ```csharp
-// LabAgenda.Web/Data/DbUpdateExceptionExtensions.cs:9-23
+// LaboratHora.Web/Data/DbUpdateExceptionExtensions.cs:9-23
 public static bool EhViolacaoDeUnicidade(this DbUpdateException ex, out string? constraintName)
 {
     if (ex.InnerException is PostgresException { SqlState: "23505" } postgres)
@@ -156,7 +156,7 @@ Os relacionamentos são 1:N com `DeleteBehavior.Restrict` (`AppDbContext.cs:52-6
 O código trata os dois cenários:
 
 ```csharp
-// LabAgenda.Web/Controllers/UsuariosController.cs:247-264 (resumido)
+// LaboratHora.Web/Controllers/UsuariosController.cs:247-264 (resumido)
 if (await _context.Agendamentos.AnyAsync(a => a.UsuarioId == id))
 {
     TempData["Erro"] = MensagemVinculo;
@@ -251,10 +251,10 @@ flowchart TD
 
 ## Arquivos para abrir
 
-- `LabAgenda.Web/Controllers/UsuariosController.cs` — CRUD, normalização, duplicidade, regras de Admin.
-- `LabAgenda.Web/Controllers/LaboratoriosController.cs` — `[Bind]`, duplicidade de `Numero`, bloqueio de exclusão.
-- `LabAgenda.Web/ViewModels/UsuarioFormVM.cs` — campos e validação do formulário.
-- `LabAgenda.Web/Data/DbUpdateExceptionExtensions.cs` — tradução de `23505`/`23503`.
-- `LabAgenda.Web/Data/AppDbContext.cs` — índices únicos e `DeleteBehavior.Restrict`.
-- `LabAgenda.Web/Views/Usuarios/` e `Views/Laboratorios/` — formulários, confirmação e botões condicionais.
+- `LaboratHora.Web/Controllers/UsuariosController.cs` — CRUD, normalização, duplicidade, regras de Admin.
+- `LaboratHora.Web/Controllers/LaboratoriosController.cs` — `[Bind]`, duplicidade de `Numero`, bloqueio de exclusão.
+- `LaboratHora.Web/ViewModels/UsuarioFormVM.cs` — campos e validação do formulário.
+- `LaboratHora.Web/Data/DbUpdateExceptionExtensions.cs` — tradução de `23505`/`23503`.
+- `LaboratHora.Web/Data/AppDbContext.cs` — índices únicos e `DeleteBehavior.Restrict`.
+- `LaboratHora.Web/Views/Usuarios/` e `Views/Laboratorios/` — formulários, confirmação e botões condicionais.
 - Documentos relacionados: [`01-visao-geral-e-arquitetura.md`](01-visao-geral-e-arquitetura.md), [`08-ui-ux-e-fluxos.md`](08-ui-ux-e-fluxos.md), [`10-mapa-de-arquivos.md`](10-mapa-de-arquivos.md), [`03-modelo-de-dados-e-ef-core.md`](03-modelo-de-dados-e-ef-core.md), [`04-autenticacao-e-autorizacao.md`](04-autenticacao-e-autorizacao.md), [índice](README.md).

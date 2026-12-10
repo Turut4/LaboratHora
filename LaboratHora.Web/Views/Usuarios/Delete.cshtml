@@ -1,0 +1,44 @@
+@model Usuario
+@{
+    ViewData["Title"] = "Excluir usuário";
+}
+
+<header class="page-header">
+    <div>
+        <h1>Excluir usuário</h1>
+        <p>Revise os dados da conta antes de confirmar a exclusão.</p>
+    </div>
+</header>
+
+<div class="surface-card danger-zone">
+    <div class="alert alert-warning" role="alert">
+        Tem certeza de que deseja excluir o usuário <strong>@Model.Nome</strong>?
+        Usuários com agendamentos vinculados não podem ser excluídos.
+    </div>
+
+    <dl class="detail-list">
+        <div>
+            <dt>Nome</dt>
+            <dd>@Model.Nome</dd>
+        </div>
+        <div>
+            <dt>E-mail</dt>
+            <dd>@Model.Email</dd>
+        </div>
+        <div>
+            <dt>Matrícula</dt>
+            <dd>@Model.Matricula</dd>
+        </div>
+        <div>
+            <dt>Papel</dt>
+            <dd>@(Model.Papel == Papel.Admin ? "Admin" : "Professor")</dd>
+        </div>
+    </dl>
+
+    <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Excluir usuário</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>

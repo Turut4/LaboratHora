@@ -2,7 +2,7 @@
 
 ## O que você deve saber ao final
 
-- Qual problema o LabAgenda resolve e quem são os atores do sistema.
+- Qual problema o LaboratHora resolve e quem são os atores do sistema.
 - Quais regras de negócio existem e onde cada uma mora no código.
 - Como uma requisição atravessa `Program.cs`, middleware, controller, service, EF Core, PostgreSQL e Razor.
 - Por que o projeto é um monólito MVC de um único projeto, e o que foi deliberadamente deixado de fora.
@@ -10,7 +10,7 @@
 
 ## 1. Problema de negócio
 
-Laboratórios acadêmicos são um recurso escasso: várias pessoas querem o mesmo espaço, no mesmo horário, e a reserva costuma ser combinada por e-mail, planilha ou quadro na parede. O LabAgenda centraliza isso em uma aplicação web com três garantias centrais:
+Laboratórios acadêmicos são um recurso escasso: várias pessoas querem o mesmo espaço, no mesmo horário, e a reserva costuma ser combinada por e-mail, planilha ou quadro na parede. O LaboratHora centraliza isso em uma aplicação web com três garantias centrais:
 
 1. **Não permitir duas reservas confirmadas sobrepostas no mesmo laboratório.**
 2. **Registrar quem reservou, para quê e quando**, sem apagar histórico ao cancelar.
@@ -22,7 +22,7 @@ O sistema é deliberadamente pequeno: cadastro de usuários e laboratórios, cri
 
 | Ator | Como entra | O que pode fazer |
 |---|---|---|
-| **Admin** | Login com e-mail/senha criados pelo seed | Tudo do Professor + CRUD de usuários e laboratórios + cancelar qualquer agendamento |
+| **Admin** | Login com e-mail/senha criados pelo seed | Tudo do Professor + CRUD de usuários e laboratórios + cancelar qualquer agendamento + agendar em nome de outro usuário |
 | **Professor** | Login com conta criada pelo Admin | Ver laboratórios e agendamentos, criar agendamento em nome próprio, cancelar os próprios |
 | **Anônimo** | Sem cookie | Apenas login e página inicial |
 
@@ -30,33 +30,33 @@ O sistema é deliberadamente pequeno: cadastro de usuários e laboratórios, cri
 
 | Caso de uso | Rota | Evidência |
 |---|---|---|
-| Entrar | `GET/POST /Account/Login` | `LabAgenda.Web/Controllers/AccountController.cs:25-89` |
-| Sair | `POST /Account/Logout` | `LabAgenda.Web/Controllers/AccountController.cs:91-97` |
-| Ver acesso negado | `GET /Account/AcessoNegado` | `LabAgenda.Web/Controllers/AccountController.cs:99-103` |
-| Listar/criar/editar/excluir usuários (Admin) | `/Usuarios/*` | `LabAgenda.Web/Controllers/UsuariosController.cs:13-295` |
-| Listar/ver laboratórios; CRUD só Admin | `/Laboratorios/*` | `LabAgenda.Web/Controllers/LaboratoriosController.cs:9-203` |
-| Listar agendamentos com filtros | `/Agendamentos?data=&laboratorioId=` | `LabAgenda.Web/Controllers/AgendamentosController.cs:30-63` |
-| Criar agendamento | `GET/POST /Agendamentos/Create` | `LabAgenda.Web/Controllers/AgendamentosController.cs:65-117` |
-| Cancelar agendamento | `GET/POST /Agendamentos/Cancelar/{id}` | `LabAgenda.Web/Controllers/AgendamentosController.cs:119-203` |
-| Home redireciona logado para agendamentos | `/` | `LabAgenda.Web/Controllers/HomeController.cs:9-17` |
+| Entrar | `GET/POST /Account/Login` | `LaboratHora.Web/Controllers/AccountController.cs:25-89` |
+| Sair | `POST /Account/Logout` | `LaboratHora.Web/Controllers/AccountController.cs:91-97` |
+| Ver acesso negado | `GET /Account/AcessoNegado` | `LaboratHora.Web/Controllers/AccountController.cs:99-103` |
+| Listar/criar/editar/excluir usuários (Admin) | `/Usuarios/*` | `LaboratHora.Web/Controllers/UsuariosController.cs:13-295` |
+| Listar/ver laboratórios; CRUD só Admin | `/Laboratorios/*` | `LaboratHora.Web/Controllers/LaboratoriosController.cs:9-203` |
+| Listar agendamentos com filtros | `/Agendamentos?data=&laboratorioId=` | `LaboratHora.Web/Controllers/AgendamentosController.cs:30-63` |
+| Criar agendamento | `GET/POST /Agendamentos/Create` | `LaboratHora.Web/Controllers/AgendamentosController.cs:65-117` |
+| Cancelar agendamento | `GET/POST /Agendamentos/Cancelar/{id}` | `LaboratHora.Web/Controllers/AgendamentosController.cs:119-203` |
+| Home redireciona logado para agendamentos | `/` | `LaboratHora.Web/Controllers/HomeController.cs:9-17` |
 
 ### Regras principais e onde ficam
 
 | # | Regra | Onde |
 |---|---|---|
-| R1 | `HoraFim` deve ser maior que `HoraInicio` | `LabAgenda.Web/Services/AgendamentoService.cs:32-35` |
-| R2 | O início não pode estar no passado | `LabAgenda.Web/Services/AgendamentoService.cs:37-40` |
-| R3 | Sem sobreposição com outro agendamento **Confirmado** no mesmo laboratório/data | `LabAgenda.Web/Services/AgendamentoService.cs:42-63` |
-| R4 | Só o dono ou um Admin cancela; justificativa entre 5 e 300 caracteres; não cancela duas vezes | `LabAgenda.Web/Services/AgendamentoService.cs:89-119` |
-| R5 | Falha de e-mail não desfaz a operação; vira log + aviso | `LabAgenda.Web/Services/AgendamentoService.cs:131-144` |
-| R6 | Excluir usuário/laboratório com agendamentos é bloqueado | `LabAgenda.Web/Controllers/UsuariosController.cs:247-264`; `LabAgenda.Web/Controllers/LaboratoriosController.cs:181-198` |
+| R1 | `HoraFim` deve ser maior que `HoraInicio` | `LaboratHora.Web/Services/AgendamentoService.cs:32-35` |
+| R2 | O início não pode estar no passado | `LaboratHora.Web/Services/AgendamentoService.cs:37-40` |
+| R3 | Sem sobreposição com outro agendamento **Confirmado** no mesmo laboratório/data | `LaboratHora.Web/Services/AgendamentoService.cs:42-63` |
+| R4 | Só o dono ou um Admin cancela; justificativa entre 5 e 300 caracteres; não cancela duas vezes | `LaboratHora.Web/Services/AgendamentoService.cs:89-119` |
+| R5 | Falha de e-mail não desfaz a operação; vira log + aviso | `LaboratHora.Web/Services/AgendamentoService.cs:131-144` |
+| R6 | Excluir usuário/laboratório com agendamentos é bloqueado | `LaboratHora.Web/Controllers/UsuariosController.cs:247-264`; `LaboratHora.Web/Controllers/LaboratoriosController.cs:181-198` |
 
 A sobreposição usa a comparação estrita `novo.HoraInicio < existente.HoraFim && novo.HoraFim > existente.HoraInicio`. Por isso `10:00–11:00` e `11:00–12:00` convivem: no instante 11:00 uma reserva termina e a outra começa, sem intervalo comum. Já `10:30–11:30` conflita com a primeira.
 
 ## 2. Estrutura de pastas e responsabilidades
 
 ```
-LabAgenda.Web/
+LaboratHora.Web/
 ├── Controllers/      ← HTTP: rotas, autorização, validação de entrada, TempData
 ├── Models/           ← entidades e enums do domínio
 ├── ViewModels/       ← formas de entrada/saída das telas (não são entidades)
@@ -126,7 +126,7 @@ sequenceDiagram
 Passo a passo, com a ordem dos fatos:
 
 1. **Kestrel** recebe a conexão. O `Program.cs` monta o pipeline na ordem em que os middlewares são registrados.
-2. **`UseRouting()`** (`LabAgenda.Web/Program.cs:33`) escolhe o endpoint pela rota padrão `{controller=Home}/{action=Index}/{id?}` (`Program.cs:40-43`).
+2. **`UseRouting()`** (`LaboratHora.Web/Program.cs:33`) escolhe o endpoint pela rota padrão `{controller=Home}/{action=Index}/{id?}` (`Program.cs:40-43`).
 3. **`UseAuthentication()`** (`Program.cs:35`) lê o cookie, valida a assinatura e monta o `ClaimsPrincipal` em `HttpContext.User`.
 4. **`UseAuthorization()`** (`Program.cs:36`) avalia `[Authorize]`/`[Authorize(Roles="Admin")]` do controller/alvo. A ordem importa: autorização precisa do usuário já autenticado e do endpoint já selecionado.
 5. **Model binding** converte o formulário em `AgendamentoFormVM`; **validação** aplica as data annotations. Formulários POST também passam pelo filtro antiforgery.
@@ -139,12 +139,12 @@ Passo a passo, com a ordem dos fatos:
 
 | Serviço | Registro | Vida | Evidência |
 |---|---|---|---|
-| `AppDbContext` | `AddDbContext` (padrão scoped) | 1 por requisição | `LabAgenda.Web/Program.cs:10-11` |
-| `AgendamentoService` | `AddScoped` | 1 por requisição | `LabAgenda.Web/Program.cs:14` |
-| `IEmailService` → `ResendEmailService` | `AddHttpClient` (tipado) | cliente HTTP gerenciado pelo factory | `LabAgenda.Web/Program.cs:13` |
+| `AppDbContext` | `AddDbContext` (padrão scoped) | 1 por requisição | `LaboratHora.Web/Program.cs:10-11` |
+| `AgendamentoService` | `AddScoped` | 1 por requisição | `LaboratHora.Web/Program.cs:14` |
+| `IEmailService` → `ResendEmailService` | `AddHttpClient` (tipado) | cliente HTTP gerenciado pelo factory | `LaboratHora.Web/Program.cs:13` |
 | Controllers | ativados pelo MVC | 1 por requisição | injeção por construtor, ex. `AgendamentosController.cs:24-28` |
 
-O seed roda **uma vez no startup**, fora de uma requisição; por isso ele abre um escopo próprio com `services.CreateScope()` (`LabAgenda.Web/Data/SeedData.cs:11-16`).
+O seed roda **uma vez no startup**, fora de uma requisição; por isso ele abre um escopo próprio com `services.CreateScope()` (`LaboratHora.Web/Data/SeedData.cs:11-16`).
 
 ## 5. Decisões arquiteturais (e o que foi descartado)
 
@@ -213,7 +213,7 @@ Detalhes em [03 — Modelo de dados e EF Core](03-modelo-de-dados-e-ef-core.md) 
 
 ## Resumo em 5 pontos
 
-1. O LabAgenda resolve reserva de laboratório com três garantias: sem sobreposição confirmada, histórico preservado no cancelamento e aviso por e-mail.
+1. O LaboratHora resolve reserva de laboratório com três garantias: sem sobreposição confirmada, histórico preservado no cancelamento e aviso por e-mail.
 2. Há dois papéis, **Admin** e **Professor**, e nenhum cadastro público.
 3. A arquitetura é Browser → MVC → Service → EF Core/Npgsql → PostgreSQL, com o Resend como efeito externo.
 4. A ordem do pipeline (`UseRouting` → `UseAuthentication` → `UseAuthorization`) é o que faz `[Authorize]` funcionar.
@@ -221,9 +221,9 @@ Detalhes em [03 — Modelo de dados e EF Core](03-modelo-de-dados-e-ef-core.md) 
 
 ## Arquivos para abrir
 
-- `LabAgenda.Web/Program.cs`
-- `LabAgenda.Web/Controllers/AgendamentosController.cs`
-- `LabAgenda.Web/Services/AgendamentoService.cs`
-- `LabAgenda.Web/Data/AppDbContext.cs`
-- `LabAgenda.Web/Views/Shared/_Layout.cshtml`
+- `LaboratHora.Web/Program.cs`
+- `LaboratHora.Web/Controllers/AgendamentosController.cs`
+- `LaboratHora.Web/Services/AgendamentoService.cs`
+- `LaboratHora.Web/Data/AppDbContext.cs`
+- `LaboratHora.Web/Views/Shared/_Layout.cshtml`
 - `SPEC.md` §0, §1, §2, §4 e §5

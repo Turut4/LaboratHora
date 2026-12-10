@@ -1,0 +1,44 @@
+@model Laboratorio
+@{
+    ViewData["Title"] = "Novo laboratório";
+}
+
+<header class="page-header">
+    <div>
+        <h1>Novo laboratório</h1>
+        <p>Cadastre as informações do espaço que ficará disponível para agendamento.</p>
+    </div>
+</header>
+
+<form asp-action="Create" method="post" class="surface-card form-card">
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+    <div class="mb-3">
+        <label asp-for="Numero" class="form-label"></label>
+        <input asp-for="Numero" class="form-control" placeholder="Ex.: Lab 03" />
+        <span asp-validation-for="Numero" class="field-validation-error"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Capacidade" class="form-label"></label>
+        <input asp-for="Capacidade" class="form-control" />
+        <div class="form-text">Informe o número máximo de pessoas.</div>
+        <span asp-validation-for="Capacidade" class="field-validation-error"></span>
+    </div>
+
+    <div>
+        <label asp-for="Equipamentos" class="form-label"></label>
+        <textarea asp-for="Equipamentos" class="form-control" rows="4"
+                  placeholder="Ex.: 30 PCs, projetor, ar-condicionado"></textarea>
+        <span asp-validation-for="Equipamentos" class="field-validation-error"></span>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Salvar laboratório</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

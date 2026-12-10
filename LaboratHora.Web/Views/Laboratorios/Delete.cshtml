@@ -1,0 +1,40 @@
+@model Laboratorio
+@{
+    ViewData["Title"] = "Excluir laboratório";
+}
+
+<header class="page-header">
+    <div>
+        <h1>Excluir laboratório</h1>
+        <p>Revise o cadastro antes de confirmar a exclusão.</p>
+    </div>
+</header>
+
+<div class="surface-card danger-zone">
+    <div class="alert alert-warning" role="alert">
+        Tem certeza de que deseja excluir o laboratório <strong>@Model.Numero</strong>?
+        Laboratórios com agendamentos vinculados não podem ser excluídos.
+    </div>
+
+    <dl class="detail-list">
+        <div>
+            <dt>Número</dt>
+            <dd>@Model.Numero</dd>
+        </div>
+        <div>
+            <dt>Capacidade</dt>
+            <dd>@Model.Capacidade pessoas</dd>
+        </div>
+        <div>
+            <dt>Equipamentos</dt>
+            <dd>@(string.IsNullOrWhiteSpace(Model.Equipamentos) ? "Nenhum equipamento informado." : Model.Equipamentos)</dd>
+        </div>
+    </dl>
+
+    <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Excluir laboratório</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>

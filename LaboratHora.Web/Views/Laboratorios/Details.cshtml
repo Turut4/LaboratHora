@@ -1,0 +1,35 @@
+@model Laboratorio
+@{
+    ViewData["Title"] = "Detalhes do laboratório";
+}
+
+<header class="page-header">
+    <div>
+        <h1>Laboratório @Model.Numero</h1>
+        <p>Informações do espaço disponível para agendamento.</p>
+    </div>
+    <div class="page-actions">
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Editar</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Voltar</a>
+    </div>
+</header>
+
+<div class="surface-card detail-card">
+    <dl class="detail-list">
+        <div>
+            <dt>Número</dt>
+            <dd>@Model.Numero</dd>
+        </div>
+        <div>
+            <dt>Capacidade</dt>
+            <dd>@Model.Capacidade pessoas</dd>
+        </div>
+        <div>
+            <dt>Equipamentos</dt>
+            <dd>@(string.IsNullOrWhiteSpace(Model.Equipamentos) ? "Nenhum equipamento informado." : Model.Equipamentos)</dd>
+        </div>
+    </dl>
+</div>

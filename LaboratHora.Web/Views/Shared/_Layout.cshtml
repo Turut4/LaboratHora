@@ -1,0 +1,112 @@
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    string NavClass(string controller) => currentController == controller ? "nav-link active" : "nav-link";
+    string? AriaCurrent(string controller) => currentController == controller ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - LaboratHora</title>
+    <link rel="icon" href="~/favicon.ico" asp-append-version="true" />
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/LaboratHora.Web.styles.css" asp-append-version="true" />
+</head>
+<body class="app-shell">
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark app-navbar" aria-label="Navegação principal">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <img class="brand-mark" src="~/images/laborathora.png" asp-append-version="true" width="40" height="40" alt="" />
+                    <span class="brand-copy">
+                        <strong>LaboratHora</strong>
+                        <small>Gestão de laboratórios</small>
+                    </span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Alternar navegação">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div id="navbarSupportedContent" class="navbar-collapse collapse justify-content-between">
+                    <ul class="navbar-nav flex-grow-1">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="@NavClass("Agendamentos")" aria-current="@AriaCurrent("Agendamentos")" asp-controller="Agendamentos" asp-action="Index">Agendamentos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="@NavClass("Laboratorios")" aria-current="@AriaCurrent("Laboratorios")" asp-controller="Laboratorios" asp-action="Index">Laboratórios</a>
+                            </li>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="@NavClass("Usuarios")" aria-current="@AriaCurrent("Usuarios")" asp-controller="Usuarios" asp-action="Index">Usuários</a>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <ul class="navbar-nav align-items-md-center">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <span class="navbar-text me-md-2">@User.Identity.Name</span>
+                            </li>
+                            <li class="nav-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-link nav-link">Sair</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="@NavClass("Account")" aria-current="@AriaCurrent("Account")" asp-controller="Account" asp-action="Login">Entrar</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container app-container">
+        @if (TempData["Sucesso"] is string sucesso)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @sucesso
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+            </div>
+        }
+        @if (TempData["Erro"] is string erro)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @erro
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+            </div>
+        }
+        @if (TempData["Aviso"] is string aviso)
+        {
+            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                @aviso
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+            </div>
+        }
+        <main id="conteudo" role="main" class="app-main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="app-footer">
+        <div class="container">
+            &copy; 2026 LaboratHora · Agendamento de laboratórios
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

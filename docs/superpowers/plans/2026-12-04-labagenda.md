@@ -1,8 +1,8 @@
-# LabAgenda Implementation Plan
+# LaboratHora Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Implementar o sistema LabAgenda de agendamento de laboratórios conforme o `SPEC.md`.
+**Goal:** Implementar o sistema LaboratHora de agendamento de laboratórios conforme o `SPEC.md`.
 
 **Architecture:** Um único projeto ASP.NET Core MVC (.NET 10) com Razor + Bootstrap 5, EF Core/Npgsql sobre PostgreSQL, autenticação por cookie, `AgendamentoService` para as regras de negócio e envio de e-mail pela API HTTP do Resend.
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **Não fazer:** Repository/Unit of Work próprios, Clean Architecture, múltiplos projetos, CQRS, MediatR, AutoMapper, ASP.NET Identity completo, SPA, Web API separada, JWT, services que só repassam o `DbContext`, filas/background jobs/SignalR, testes automatizados elaborados.
-- Um único projeto `LabAgenda.Web/` na raiz do repositório. Nomes de domínio em português.
+- Um único projeto `LaboratHora.Web/` na raiz do repositório. Nomes de domínio em português.
 - .NET 10 (`net10.0`). Use .NET 8 apenas se o ambiente não tiver o 10.
 - EF Core Code First + migrations; tabelas `Usuarios`, `Laboratorios`, `Agendamentos`; `Email`, `Matricula` e `Numero` únicos; FKs com `DeleteBehavior.Restrict`.
 - PostgreSQL via `docker-compose.yml` com **apenas** o Postgres. Porta do host **5433** (a 5432 já está ocupada nesta máquina); banco/usuário/senha `labagenda`.
@@ -39,8 +39,8 @@
 ### Task 1: Fundação, banco, seed e autenticação
 
 **Files:**
-- Create: `LabAgenda.Web/` (template MVC), `LabAgenda.Web/Models/{Usuario,Laboratorio,Agendamento,Papel,StatusAgendamento}.cs`, `LabAgenda.Web/Data/{AppDbContext,SeedData}.cs`, `LabAgenda.Web/ViewModels/LoginVM.cs`, `LabAgenda.Web/Controllers/AccountController.cs`, `LabAgenda.Web/Views/Account/{Login,AcessoNegado}.cshtml`, `LabAgenda.Web/Migrations/*`, `docker-compose.yml`, `.config/dotnet-tools.json`, `.gitignore`.
-- Modify: `LabAgenda.Web/Program.cs`, `LabAgenda.Web/appsettings.json`, `LabAgenda.Web/Views/Shared/_Layout.cshtml`, `LabAgenda.Web/Views/Home/Index.cshtml`, `LabAgenda.Web/Views/_ViewImports.cshtml`.
+- Create: `LaboratHora.Web/` (template MVC), `LaboratHora.Web/Models/{Usuario,Laboratorio,Agendamento,Papel,StatusAgendamento}.cs`, `LaboratHora.Web/Data/{AppDbContext,SeedData}.cs`, `LaboratHora.Web/ViewModels/LoginVM.cs`, `LaboratHora.Web/Controllers/AccountController.cs`, `LaboratHora.Web/Views/Account/{Login,AcessoNegado}.cshtml`, `LaboratHora.Web/Migrations/*`, `docker-compose.yml`, `.config/dotnet-tools.json`, `.gitignore`.
+- Modify: `LaboratHora.Web/Program.cs`, `LaboratHora.Web/appsettings.json`, `LaboratHora.Web/Views/Shared/_Layout.cshtml`, `LaboratHora.Web/Views/Home/Index.cshtml`, `LaboratHora.Web/Views/_ViewImports.cshtml`.
 
 **Interfaces:**
 - `Papel { Admin = 1, Professor = 2 }`; `StatusAgendamento { Confirmado = 1, Cancelado = 2 }`.
@@ -53,12 +53,12 @@
 - [ ] **Step 1: Criar o projeto e a infraestrutura local**
 
 ```bash
-dotnet new mvc -n LabAgenda.Web -f net10.0
+dotnet new mvc -n LaboratHora.Web -f net10.0
 dotnet new tool-manifest
 dotnet tool install dotnet-ef
-dotnet add LabAgenda.Web package Microsoft.EntityFrameworkCore
-dotnet add LabAgenda.Web package Microsoft.EntityFrameworkCore.Design
-dotnet add LabAgenda.Web package Npgsql.EntityFrameworkCore.PostgreSQL
+dotnet add LaboratHora.Web package Microsoft.EntityFrameworkCore
+dotnet add LaboratHora.Web package Microsoft.EntityFrameworkCore.Design
+dotnet add LaboratHora.Web package Npgsql.EntityFrameworkCore.PostgreSQL
 ```
 
 Criar `docker-compose.yml` com `postgres:17`, banco/usuário/senha `labagenda`, volume nomeado e `"5433:5432"`; criar `.gitignore` para `bin/`, `obj/`, `.vs/`, `*.user`, `.superpowers/` e segredos locais. Ajustar `appsettings.json` conforme SPEC §8, sem segredos.
@@ -68,7 +68,7 @@ Criar `docker-compose.yml` com `postgres:17`, banco/usuário/senha `labagenda`, 
 Implementar os modelos/enums e o `AppDbContext` com data annotations e configuração Fluent. Gerar a migration:
 
 ```bash
-dotnet ef migrations add Inicial --project LabAgenda.Web
+dotnet ef migrations add Inicial --project LaboratHora.Web
 ```
 
 Conferir que a migration cria as três tabelas, os índices únicos e as FKs `Restrict`.
@@ -81,10 +81,10 @@ Configurar `AddDbContext` com Npgsql, cookie auth, `UseAuthentication`/`UseAutho
 
 ```bash
 docker compose up -d
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=labagenda;Username=labagenda;Password=labagenda" --project LabAgenda.Web
-dotnet user-secrets set "SeedAdmin:Senha" "Admin@123" --project LabAgenda.Web
-dotnet build LabAgenda.Web
-dotnet run --project LabAgenda.Web --urls http://localhost:5080
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=labagenda;Username=labagenda;Password=labagenda" --project LaboratHora.Web
+dotnet user-secrets set "SeedAdmin:Senha" "Admin@123" --project LaboratHora.Web
+dotnet build LaboratHora.Web
+dotnet run --project LaboratHora.Web --urls http://localhost:5080
 ```
 
 Verificar com HTTP que `/Account/Login` responde 200, que login com as credenciais do seed cria o cookie e que `/Agendamentos` (ou a home autenticada) abre. Encerrar o processo depois.
@@ -93,7 +93,7 @@ Verificar com HTTP que `/Account/Login` responde 200, que login com as credencia
 
 ```bash
 git add .
-git commit -m "feat: fundacao do LabAgenda com banco, seed e login"
+git commit -m "feat: fundacao do LaboratHora com banco, seed e login"
 ```
 
 ---
@@ -101,8 +101,8 @@ git commit -m "feat: fundacao do LabAgenda com banco, seed e login"
 ### Task 2: CRUD de laboratórios e usuários
 
 **Files:**
-- Create: `LabAgenda.Web/Controllers/{LaboratoriosController,UsuariosController}.cs`, `LabAgenda.Web/ViewModels/UsuarioFormVM.cs`, `LabAgenda.Web/Views/Laboratorios/{Index,Details,Create,Edit,Delete}.cshtml`, `LabAgenda.Web/Views/Usuarios/{Index,Create,Edit,Delete}.cshtml`.
-- Modify: `LabAgenda.Web/Views/Shared/_Layout.cshtml` se necessário.
+- Create: `LaboratHora.Web/Controllers/{LaboratoriosController,UsuariosController}.cs`, `LaboratHora.Web/ViewModels/UsuarioFormVM.cs`, `LaboratHora.Web/Views/Laboratorios/{Index,Details,Create,Edit,Delete}.cshtml`, `LaboratHora.Web/Views/Usuarios/{Index,Create,Edit,Delete}.cshtml`.
+- Modify: `LaboratHora.Web/Views/Shared/_Layout.cshtml` se necessário.
 
 **Interfaces:**
 - `LaboratoriosController` com `[Authorize]`: `Index`/`Details` para todos; `Create`/`Edit`/`Delete` com `[Authorize(Roles = "Admin")]`. Duplicidade de `Numero` vira erro de `ModelState`. Exclusão com agendamentos bloqueada.
@@ -120,8 +120,8 @@ Criar `UsuarioFormVM`, controller e views. Hashear a senha com `PasswordHasher<U
 - [ ] **Step 3: Verificar build e rotas**
 
 ```bash
-dotnet build LabAgenda.Web
-dotnet run --project LabAgenda.Web --urls http://localhost:5080
+dotnet build LaboratHora.Web
+dotnet run --project LaboratHora.Web --urls http://localhost:5080
 ```
 
 Com o cookie de admin, abrir `/Laboratorios` e `/Usuarios`, criar/editar um registro e confirmar as mensagens. Com um professor, confirmar que `/Usuarios` redireciona para Acesso Negado. Encerrar o processo.
@@ -138,8 +138,8 @@ git commit -m "feat: CRUD de laboratorios e usuarios"
 ### Task 3: Agendamentos e e-mail
 
 **Files:**
-- Create: `LabAgenda.Web/Services/{IEmailService,ResendEmailService,AgendamentoService}.cs`, `LabAgenda.Web/ViewModels/{AgendamentoFormVM,CancelamentoVM}.cs`, `LabAgenda.Web/Controllers/AgendamentosController.cs`, `LabAgenda.Web/Views/Agendamentos/{Index,Create,Cancelar}.cshtml`.
-- Modify: `LabAgenda.Web/Program.cs`, `LabAgenda.Web/appsettings.json`, `LabAgenda.Web/Views/Shared/_Layout.cshtml`.
+- Create: `LaboratHora.Web/Services/{IEmailService,ResendEmailService,AgendamentoService}.cs`, `LaboratHora.Web/ViewModels/{AgendamentoFormVM,CancelamentoVM}.cs`, `LaboratHora.Web/Controllers/AgendamentosController.cs`, `LaboratHora.Web/Views/Agendamentos/{Index,Create,Cancelar}.cshtml`.
+- Modify: `LaboratHora.Web/Program.cs`, `LaboratHora.Web/appsettings.json`, `LaboratHora.Web/Views/Shared/_Layout.cshtml`.
 
 **Interfaces:**
 - `IEmailService.EnviarAsync(string para, string assunto, string html)`.
@@ -167,9 +167,9 @@ Criar `AgendamentoFormVM`, `CancelamentoVM`, `AgendamentosController` e as views
 - [ ] **Step 4: Verificar criação, conflito, cancelamento e e-mail**
 
 ```bash
-dotnet build LabAgenda.Web
+dotnet build LaboratHora.Web
 docker compose up -d
-dotnet run --project LabAgenda.Web --urls http://localhost:5080
+dotnet run --project LaboratHora.Web --urls http://localhost:5080
 ```
 
 Verificar: criar agendamento; recusar sobreposição; permitir horários encostados; cancelar com justificativa; recusar justificativa curta; professor não cancela de outro (403); sem chave Resend o registro é salvo e o aviso aparece. Encerrar o processo.
@@ -186,7 +186,7 @@ git commit -m "feat: agendamentos com conflito, cancelamento e email"
 ### Task 4: UX, README e aceite final
 
 **Files:**
-- Modify: `LabAgenda.Web/Views/Shared/_Layout.cshtml`, views de formulários, `LabAgenda.Web/Controllers/HomeController.cs`, `LabAgenda.Web/Views/Home/Index.cshtml`, `LabAgenda.Web/Views/Shared/_Layout.cshtml.css` se necessário, `LabAgenda.Web/Views/Home/Privacy.cshtml` (remover).
+- Modify: `LaboratHora.Web/Views/Shared/_Layout.cshtml`, views de formulários, `LaboratHora.Web/Controllers/HomeController.cs`, `LaboratHora.Web/Views/Home/Index.cshtml`, `LaboratHora.Web/Views/Shared/_Layout.cshtml.css` se necessário, `LaboratHora.Web/Views/Home/Privacy.cshtml` (remover).
 - Create: `README.md`.
 
 **Interfaces:**
@@ -200,7 +200,7 @@ Remover a página Privacy e links mortos. Garantir navbar responsiva, alertas Bo
 
 - [ ] **Step 2: Escrever o README**
 
-Documentar os comandos exatos, incluindo a porta 5433, `dotnet tool restore`, `dotnet user-secrets`, `dotnet run --project LabAgenda.Web` e a limitação do Resend. Incluir a tabela requisito → arquivo.
+Documentar os comandos exatos, incluindo a porta 5433, `dotnet tool restore`, `dotnet user-secrets`, `dotnet run --project LaboratHora.Web` e a limitação do Resend. Incluir a tabela requisito → arquivo.
 
 - [ ] **Step 3: Executar o aceite do SPEC §10**
 

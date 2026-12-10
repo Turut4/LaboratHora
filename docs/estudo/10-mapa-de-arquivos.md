@@ -4,7 +4,7 @@ Este é o mapa para navegar no projeto sem se perder. Ele responde três pergunt
 
 ## O que você deve saber ao final
 
-- A responsabilidade de cada pasta e arquivo de `LabAgenda.Web/`.
+- A responsabilidade de cada pasta e arquivo de `LaboratHora.Web/`.
 - As 1–3 linhas-chave de cada arquivo relevante.
 - O fluxo de dependência Controller → Service → DbContext → Postgres e Service → `IEmailService` → Resend.
 - Uma ordem de leitura para estudar o projeto do zero.
@@ -13,10 +13,10 @@ Este é o mapa para navegar no projeto sem se perder. Ele responde três pergunt
 
 ---
 
-## 1. Árvore comentada de `LabAgenda.Web/`
+## 1. Árvore comentada de `LaboratHora.Web/`
 
 ```text
-LabAgenda.Web/
+LaboratHora.Web/
 ├── Controllers/                 # entrada HTTP; autorização e orquestração
 │   ├── AccountController.cs     # login, logout, acesso negado (104 linhas)
 │   ├── AgendamentosController.cs# lista/filtra, cria, cancela (225 linhas)
@@ -63,10 +63,10 @@ LabAgenda.Web/
 ├── Properties/launchSettings.json # perfis e portas locais
 ├── Program.cs                   # DI, cookie, pipeline, seed (47)
 ├── appsettings.json             # config sem segredos (21)
-└── LabAgenda.Web.csproj         # net10.0 e pacotes (19)
+└── LaboratHora.Web.csproj         # net10.0 e pacotes (19)
 ```
 
-Fora de `LabAgenda.Web/`: `docker-compose.yml` (Postgres 17 na porta 5433), `README.md`, `SPEC.md`, `.config/dotnet-tools.json` (manifesto do `dotnet-ef` usado por `dotnet tool restore`).
+Fora de `LaboratHora.Web/`: `docker-compose.yml` (Postgres 17 na porta 5433), `README.md`, `SPEC.md`, `.config/dotnet-tools.json` (manifesto do `dotnet-ef` usado por `dotnet tool restore`).
 
 ---
 
@@ -94,7 +94,7 @@ Fora de `LabAgenda.Web/`: `docker-compose.yml` (Postgres 17 na porta 5433), `REA
 | `Views/Usuarios/Edit.cshtml` | `:38-43` senha em branco mantém | edição de usuário |
 | `Migrations/20261204231458_Inicial.cs` | `:90-106` índices únicos; `:66-77` FKs | schema aplicado |
 | `appsettings.json` | `:5-8` Resend; `:9-13` SeedAdmin | config sem segredo |
-| `LabAgenda.Web.csproj` | `:4` `net10.0`; `:11-16` pacotes | stack |
+| `LaboratHora.Web.csproj` | `:4` `net10.0`; `:11-16` pacotes | stack |
 | `docker-compose.yml` | `:3-10` Postgres/porta 5433 | infra local |
 
 ---
@@ -155,7 +155,7 @@ Se o tempo for curto: 2 → 3 → 8 → 9. É o caminho que explica o sistema em
 
 | Requisito (SPEC) | Arquivo principal | Documento |
 |---|---|---|
-| .NET 10 + MVC + Bootstrap | `LabAgenda.Web.csproj`, `Views/Shared/_Layout.cshtml` | [01](01-visao-geral-e-arquitetura.md), [08](08-ui-ux-e-fluxos.md) |
+| .NET 10 + MVC + Bootstrap | `LaboratHora.Web.csproj`, `Views/Shared/_Layout.cshtml` | [01](01-visao-geral-e-arquitetura.md), [08](08-ui-ux-e-fluxos.md) |
 | Modelo e migrations | `Models/`, `Data/AppDbContext.cs`, `Migrations/` | [03](03-modelo-de-dados-e-ef-core.md) |
 | Login/logout/acesso negado | `Controllers/AccountController.cs`, `Views/Account/` | [04](04-autenticacao-e-autorizacao.md) |
 | Claims e cookie | `Program.cs:16-23`, `AccountController.cs:70-81` | [04](04-autenticacao-e-autorizacao.md) |
@@ -203,9 +203,9 @@ Se o tempo for curto: 2 → 3 → 8 → 9. É o caminho que explica o sistema em
 
 ## Arquivos para abrir
 
-- `LabAgenda.Web/Program.cs` — composição.
-- `LabAgenda.Web/Data/AppDbContext.cs` — schema.
-- `LabAgenda.Web/Services/AgendamentoService.cs` — regra.
-- `LabAgenda.Web/Controllers/AgendamentosController.cs` — fluxo.
+- `LaboratHora.Web/Program.cs` — composição.
+- `LaboratHora.Web/Data/AppDbContext.cs` — schema.
+- `LaboratHora.Web/Services/AgendamentoService.cs` — regra.
+- `LaboratHora.Web/Controllers/AgendamentosController.cs` — fluxo.
 - `README.md` — comandos e mapa requisito → arquivo.
 - [Índice do estudo](README.md), [`05`](05-cruds-e-integridade.md), [`06`](06-agendamentos-conflito-e-cancelamento.md), [`07`](07-email-resend-e-falhas.md), [`08`](08-ui-ux-e-fluxos.md), [`09`](09-guia-de-apresentacao.md).

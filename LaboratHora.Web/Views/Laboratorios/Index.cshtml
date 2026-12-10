@@ -1,0 +1,62 @@
+@model IEnumerable<Laboratorio>
+@{
+    ViewData["Title"] = "Laboratórios";
+}
+
+<header class="page-header">
+    <div>
+        <h1>Laboratórios</h1>
+        <p>Consulte a capacidade e os equipamentos dos espaços disponíveis para agendamento.</p>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary">Novo laboratório</a>
+    }
+</header>
+
+@if (!Model.Any())
+{
+    <section class="empty-state">
+        <h2>Nenhum laboratório cadastrado</h2>
+        <p>Os laboratórios cadastrados aparecerão aqui com capacidade, equipamentos e ações de gestão.</p>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Create" class="btn btn-primary">Novo laboratório</a>
+        }
+    </section>
+}
+else
+{
+    <div class="surface-card table-card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Número</th>
+                        <th scope="col">Capacidade</th>
+                        <th scope="col">Equipamentos</th>
+                        <th scope="col" class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var laboratorio in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@laboratorio.Numero</td>
+                            <td class="text-nowrap">@laboratorio.Capacidade</td>
+                            <td>@(string.IsNullOrWhiteSpace(laboratorio.Equipamentos) ? "—" : laboratorio.Equipamentos)</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@laboratorio.Id" class="btn btn-sm btn-outline-secondary">Detalhes</a>
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <a asp-action="Edit" asp-route-id="@laboratorio.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                                    <a asp-action="Delete" asp-route-id="@laboratorio.Id" class="btn btn-sm btn-outline-danger">Excluir</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

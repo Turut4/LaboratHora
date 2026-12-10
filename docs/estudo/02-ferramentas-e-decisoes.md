@@ -12,19 +12,19 @@
 
 | Ferramenta | Versão | Onde aparece |
 |---|---|---|
-| .NET | 10 (`net10.0`, LTS) | `LabAgenda.Web/LabAgenda.Web.csproj:4` |
-| ASP.NET Core MVC | shared framework do .NET 10 | `LabAgenda.Web/Program.cs:8` |
-| Razor | shared framework | `LabAgenda.Web/Views/**/*.cshtml` |
-| Bootstrap | 5 (arquivos do template) | `LabAgenda.Web/Views/Shared/_Layout.cshtml:8` |
-| EF Core | 10.0.15 | `LabAgenda.Web/LabAgenda.Web.csproj:11-15` |
-| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | `LabAgenda.Web/LabAgenda.Web.csproj:16` |
+| .NET | 10 (`net10.0`, LTS) | `LaboratHora.Web/LaboratHora.Web.csproj:4` |
+| ASP.NET Core MVC | shared framework do .NET 10 | `LaboratHora.Web/Program.cs:8` |
+| Razor | shared framework | `LaboratHora.Web/Views/**/*.cshtml` |
+| Bootstrap | 5 (arquivos do template) | `LaboratHora.Web/Views/Shared/_Layout.cshtml:8` |
+| EF Core | 10.0.15 | `LaboratHora.Web/LaboratHora.Web.csproj:11-15` |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | `LaboratHora.Web/LaboratHora.Web.csproj:16` |
 | PostgreSQL | 17 | `docker-compose.yml:3` |
 | Docker Compose | Compose Specification | `docker-compose.yml:1-20` |
-| Cookie Authentication | shared framework | `LabAgenda.Web/Program.cs:16-23` |
-| `PasswordHasher<Usuario>` | shared framework (PBKDF2) | `LabAgenda.Web/Controllers/AccountController.cs:18` |
-| Resend | API HTTP v1 | `LabAgenda.Web/Services/ResendEmailService.cs:8` |
+| Cookie Authentication | shared framework | `LaboratHora.Web/Program.cs:16-23` |
+| `PasswordHasher<Usuario>` | shared framework (PBKDF2) | `LaboratHora.Web/Controllers/AccountController.cs:18` |
+| Resend | API HTTP v1 | `LaboratHora.Web/Services/ResendEmailService.cs:8` |
 | dotnet-ef | 10.0.15 (ferramenta local) | `.config/dotnet-tools.json:5-11` |
-| user-secrets | shared framework | `LabAgenda.Web/LabAgenda.Web.csproj:7` |
+| user-secrets | shared framework | `LaboratHora.Web/LaboratHora.Web.csproj:7` |
 | Git | — | `.gitignore`; histórico do repositório |
 
 A regra que guiou a lista: **usar o que já vem no framework ou no template, e só adicionar dependência quando ela substitui código que você teria de escrever**. O resultado são três pacotes NuGet e nenhum SDK de terceiro.
@@ -33,7 +33,7 @@ A regra que guiou a lista: **usar o que já vem no framework ou no template, e s
 
 **O que é.** Plataforma de execução e SDK para C#/.NET, com lançamento a cada ano. Versões pares são LTS (suporte longo); ímpares são STS (suporte curto).
 
-**Por que foi escolhida.** O `SPEC.md` §1 pede .NET 10 LTS e permite .NET 8 apenas se o ambiente não tiver o 10. O projeto foi criado com `-f net10.0` e o alvo está fixado em `LabAgenda.Web.csproj:4`.
+**Por que foi escolhida.** O `SPEC.md` §1 pede .NET 10 LTS e permite .NET 8 apenas se o ambiente não tiver o 10. O projeto foi criado com `-f net10.0` e o alvo está fixado em `LaboratHora.Web.csproj:4`.
 
 **Por que não .NET 8.** O .NET 8 é LTS, mas seu suporte termina em novembro de 2026. Um projeto entregue em dezembro de 2026 nasceria a semanas de ficar sem correções de segurança. O .NET 10 é o LTS vigente e é o que o ambiente do projeto tem instalado.
 
@@ -45,7 +45,7 @@ A regra que guiou a lista: **usar o que já vem no framework ou no template, e s
 
 **Por que foi escolhida.** É o padrão do template `dotnet new mvc`, entrega roteamento, binding, validação, autorização e renderização no mesmo pacote. Para um CRUD com formulários e navegação por páginas, o ganho de uma SPA não se paga.
 
-**Onde aparece.** `builder.Services.AddControllersWithViews()` em `Program.cs:8`; mapeamento de rota em `Program.cs:40-43`; controllers em `LabAgenda.Web/Controllers/`.
+**Onde aparece.** `builder.Services.AddControllersWithViews()` em `Program.cs:8`; mapeamento de rota em `Program.cs:40-43`; controllers em `LaboratHora.Web/Controllers/`.
 
 **Alternativas descartadas.**
 - **Razor Pages**: mais simples por página, mas o enunciado pede MVC e a matriz de autorização fica mais natural em controllers.
@@ -178,7 +178,7 @@ services:
 
 ### user-secrets
 
-**O que é.** Armazenamento de segredos de desenvolvimento fora do repositório, ligado ao `UserSecretsId` do projeto (`LabAgenda.Web.csproj:7`).
+**O que é.** Armazenamento de segredos de desenvolvimento fora do repositório, ligado ao `UserSecretsId` do projeto (`LaboratHora.Web.csproj:7`).
 
 **Por que foi escolhido.** `appsettings.json` vai para o Git e fica com valores vazios (`appsettings.json:3,6,12`): connection string, chave do Resend e senha do seed vêm de user-secrets. Em produção, variáveis de ambiente.
 
@@ -205,7 +205,7 @@ Não há rate limiting, bloqueio por tentativas, 2FA nem auditoria. São escolha
 
 O `SPEC.md` §0 diz explicitamente para **não** criar testes automatizados elaborados, e o §10 define critérios de aceite funcionais. A estratégia registrada é:
 
-1. `dotnet build LabAgenda.Web --nologo` sem warnings relevantes (`README.md:139-143`).
+1. `dotnet build LaboratHora.Web --nologo` sem warnings relevantes (`README.md:139-143`).
 2. Subir Postgres e aplicação e percorrer o fluxo do `README.md:145-161`: login do admin, criação de professores/laboratório, criação de agendamento, conflito, horários encostados, cancelamento indevido, cancelamento válido e aviso de e-mail.
 3. Conferir o comportamento no navegador e as respostas HTTP.
 
@@ -221,10 +221,10 @@ O `SPEC.md` §0 diz explicitamente para **não** criar testes automatizados elab
 
 ## Arquivos para abrir
 
-- `LabAgenda.Web/LabAgenda.Web.csproj`
-- `LabAgenda.Web/Program.cs`
+- `LaboratHora.Web/LaboratHora.Web.csproj`
+- `LaboratHora.Web/Program.cs`
 - `docker-compose.yml`
 - `.config/dotnet-tools.json`
-- `LabAgenda.Web/appsettings.json`
-- `LabAgenda.Web/Services/ResendEmailService.cs`
+- `LaboratHora.Web/appsettings.json`
+- `LaboratHora.Web/Services/ResendEmailService.cs`
 - `README.md` §1–§6 e `SPEC.md` §0–§1, §7–§8

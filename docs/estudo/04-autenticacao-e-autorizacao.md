@@ -11,7 +11,7 @@
 
 ## 1. Visão geral do modelo
 
-O sistema tem dois papéis — **Admin** e **Professor** — definidos no enum `Papel` (`LabAgenda.Web/Models/Papel.cs:3-7`). Não existe cadastro público: o Admin cria as contas (`LabAgenda.Web/Controllers/UsuariosController.cs:13`), e o primeiro Admin nasce do seed.
+O sistema tem dois papéis — **Admin** e **Professor** — definidos no enum `Papel` (`LaboratHora.Web/Models/Papel.cs:3-7`). Não existe cadastro público: o Admin cria as contas (`LaboratHora.Web/Controllers/UsuariosController.cs:13`), e o primeiro Admin nasce do seed.
 
 A autenticação usa **cookie**: no login, o servidor valida e-mail/senha, monta um `ClaimsPrincipal` e emite um cookie assinado. Em cada requisição seguinte, o middleware lê o cookie e reconstrói o usuário, sem consultar o banco. A autorização é feita por atributos nos controllers e por checagens de dono nas ações.
 
@@ -114,7 +114,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 ```
 
-(`LabAgenda.Web/Program.cs:16-23`)
+(`LaboratHora.Web/Program.cs:16-23`)
 
 | Opção | Efeito |
 |---|---|
@@ -169,7 +169,7 @@ Credenciais locais documentadas no `README.md:95-102`:
 | `/Account/AcessoNegado` | ✅ | ✅ | ✅ | pública |
 | `/` (Home) | landing | redireciona a Agendamentos | idem | `HomeController.cs:9-17` |
 | `/Agendamentos` (Index) | ❌ → login | ✅ todos | ✅ todos | `[Authorize]` em `AgendamentosController.cs:12` |
-| `/Agendamentos/Create` | ❌ | ✅ em nome próprio | ✅ em nome próprio | `[Authorize]` + `UsuarioId` do cookie (`:90-99`) |
+| `/Agendamentos/Create` | ❌ | ✅ em nome próprio | ✅ em nome próprio ou de outro usuário | `[Authorize]` + `UsuarioId` do cookie (Professor) ou do formulário (Admin) |
 | `/Agendamentos/Cancelar/{id}` | ❌ | só o próprio | qualquer um | `PodeCancelar` (`:208-209`) + `Forbid()` (`:129,162,186`) |
 | `/Laboratorios` (Index/Details) | ❌ | ✅ | ✅ | `[Authorize]` em `LaboratoriosController.cs:9` |
 | `/Laboratorios/Create/Edit/Delete` | ❌ | ❌ | ✅ | `[Authorize(Roles="Admin")]` (`:49,57,93,107,155,172`) |
@@ -236,7 +236,7 @@ Todo POST tem `[ValidateAntiForgeryToken]`. A lista verificada:
 
 Os formulários usam `<form asp-action="..." method="post">` (por exemplo `Views/Account/Login.cshtml:12`, `Views/Agendamentos/Cancelar.cshtml:39`), e o tag helper injeta o campo `__RequestVerificationToken` automaticamente. O filtro compara esse token com o cookie antiforgery; sem ele, a requisição é rejeitada antes da action.
 
-**Por que importa.** O cookie de autenticação é enviado automaticamente pelo navegador. Sem antiforgery, um site malicioso poderia fazer o navegador do professor postar um cancelamento ou uma exclusão. O token prova que o POST veio de um formulário do próprio LabAgenda.
+**Por que importa.** O cookie de autenticação é enviado automaticamente pelo navegador. Sem antiforgery, um site malicioso poderia fazer o navegador do professor postar um cancelamento ou uma exclusão. O token prova que o POST veio de um formulário do próprio LaboratHora.
 
 ## 9. Por que cookie e não JWT/Identity
 
@@ -299,12 +299,12 @@ sequenceDiagram
 
 ## Arquivos para abrir
 
-- `LabAgenda.Web/Program.cs`
-- `LabAgenda.Web/Controllers/AccountController.cs`
-- `LabAgenda.Web/ViewModels/LoginVM.cs`
-- `LabAgenda.Web/Controllers/AgendamentosController.cs` (checagem de dono)
-- `LabAgenda.Web/Controllers/UsuariosController.cs` (papéis e autoexclusão)
-- `LabAgenda.Web/Data/SeedData.cs`
-- `LabAgenda.Web/Views/Shared/_Layout.cshtml`
-- `LabAgenda.Web/Views/Account/Login.cshtml`
+- `LaboratHora.Web/Program.cs`
+- `LaboratHora.Web/Controllers/AccountController.cs`
+- `LaboratHora.Web/ViewModels/LoginVM.cs`
+- `LaboratHora.Web/Controllers/AgendamentosController.cs` (checagem de dono)
+- `LaboratHora.Web/Controllers/UsuariosController.cs` (papéis e autoexclusão)
+- `LaboratHora.Web/Data/SeedData.cs`
+- `LaboratHora.Web/Views/Shared/_Layout.cshtml`
+- `LaboratHora.Web/Views/Account/Login.cshtml`
 - `SPEC.md` §5 e §10

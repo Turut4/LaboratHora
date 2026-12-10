@@ -1,6 +1,6 @@
 # 06 — Agendamentos: conflito, cancelamento e persistência
 
-O agendamento é a única regra de negócio "de verdade" do LabAgenda. Quase tudo o que o professor vai perguntar está aqui: como o conflito é calculado, por que a regra vive no service, o que acontece se o e-mail falhar e por que cancelar não apaga o registro.
+O agendamento é a única regra de negócio "de verdade" do LaboratHora. Quase tudo o que o professor vai perguntar está aqui: como o conflito é calculado, por que a regra vive no service, o que acontece se o e-mail falhar e por que cancelar não apaga o registro.
 
 ## O que você deve saber ao final
 
@@ -17,11 +17,11 @@ O agendamento é a única regra de negócio "de verdade" do LabAgenda. Quase tud
 
 | Tipo | Campos relevantes | Arquivo |
 |---|---|---|
-| `Agendamento` | `UsuarioId`, `LaboratorioId`, `Data` (`DateOnly`), `HoraInicio`/`HoraFim` (`TimeOnly`), `Motivo`, `Status`, `JustificativaCancelamento?`, `CriadoEm` | `LabAgenda.Web/Models/Agendamento.cs:7-38` |
-| `StatusAgendamento` | `Confirmado = 1`, `Cancelado = 2` | `LabAgenda.Web/Models/StatusAgendamento.cs:3-7` |
-| `AgendamentoFormVM` | `LaboratorioId?`, `Data?`, `HoraInicio?`, `HoraFim?`, `Motivo` | `LabAgenda.Web/ViewModels/AgendamentoFormVM.cs:7-29` |
-| `CancelamentoVM` | `AgendamentoId`, `Agendamento?` (só exibição), `Justificativa` | `LabAgenda.Web/ViewModels/CancelamentoVM.cs:9-19` |
-| `Resultado` | `Sucesso`, `Erro?`, `NaoAutorizado`, `EmailFalhou` | `LabAgenda.Web/Services/AgendamentoService.cs:8-12` |
+| `Agendamento` | `UsuarioId`, `LaboratorioId`, `Data` (`DateOnly`), `HoraInicio`/`HoraFim` (`TimeOnly`), `Motivo`, `Status`, `JustificativaCancelamento?`, `CriadoEm` | `LaboratHora.Web/Models/Agendamento.cs:7-38` |
+| `StatusAgendamento` | `Confirmado = 1`, `Cancelado = 2` | `LaboratHora.Web/Models/StatusAgendamento.cs:3-7` |
+| `AgendamentoFormVM` | `LaboratorioId?`, `Data?`, `HoraInicio?`, `HoraFim?`, `Motivo` | `LaboratHora.Web/ViewModels/AgendamentoFormVM.cs:7-29` |
+| `CancelamentoVM` | `AgendamentoId`, `Agendamento?` (só exibição), `Justificativa` | `LaboratHora.Web/ViewModels/CancelamentoVM.cs:9-19` |
+| `Resultado` | `Sucesso`, `Erro?`, `NaoAutorizado`, `EmailFalhou` | `LaboratHora.Web/Services/AgendamentoService.cs:8-12` |
 
 **Por que `DateOnly`/`TimeOnly`?** O domínio é "dia + faixa de horário", sem fuso. `DateOnly` mapeia para `date` e `TimeOnly` para `time without time zone` (`Migrations/20261204231458_Inicial.cs:55-57`), o que evita o clássico bug de horário deslocado por UTC. **Trade-off:** a comparação com "agora" ainda precisa converter para `DateTime` e depende do fuso do servidor — ver limitações.
 
@@ -46,7 +46,7 @@ O service recebe `AppDbContext`, `IEmailService` e `ILogger<AgendamentoService>`
 ## 3. Criação: validações em ordem
 
 ```csharp
-// LabAgenda.Web/Services/AgendamentoService.cs:32-63 (resumido)
+// LaboratHora.Web/Services/AgendamentoService.cs:32-63 (resumido)
 if (novo.HoraFim <= novo.HoraInicio)
     return new Resultado(false, "O horário de fim deve ser depois do horário de início.");
 
@@ -99,7 +99,7 @@ flowchart LR
 ## 4. Salvar antes de enviar
 
 ```csharp
-// LabAgenda.Web/Services/AgendamentoService.cs:65-79 (resumido)
+// LaboratHora.Web/Services/AgendamentoService.cs:65-79 (resumido)
 novo.Status = StatusAgendamento.Confirmado;
 novo.CriadoEm = DateTime.UtcNow;
 _context.Agendamentos.Add(novo);
@@ -110,7 +110,7 @@ var salvo = await _context.Agendamentos.AsNoTracking()
     .FirstAsync(a => a.Id == novo.Id);
 
 return await EnviarEmailAsync(salvo.Usuario!.Email,
-    "Agendamento confirmado — LabAgenda", MontarHtmlConfirmacao(salvo));
+    "Agendamento confirmado — LaboratHora", MontarHtmlConfirmacao(salvo));
 ```
 
 A ordem é deliberada: **persistir primeiro, notificar depois**. O service recarrega o agendamento com `Usuario` e `Laboratorio` para montar o HTML com dados completos. `EnviarEmailAsync` captura qualquer exceção, loga e devolve `Resultado(true, EmailFalhou: true)` (`:131-144`). O agendamento **nunca é desfeito** — não há `Delete` nem rollback no caminho de falha.
@@ -124,7 +124,7 @@ A ordem é deliberada: **persistir primeiro, notificar depois**. O service recar
 ## 5. Cancelamento
 
 ```csharp
-// LabAgenda.Web/Services/AgendamentoService.cs:89-128 (resumido)
+// LaboratHora.Web/Services/AgendamentoService.cs:89-128 (resumido)
 justificativa = (justificativa ?? string.Empty).Trim();
 if (justificativa.Length < 5)
     return new Resultado(false, "A justificativa deve ter pelo menos 5 caracteres.");
@@ -220,9 +220,9 @@ O botão Cancelar só aparece se `Status == Confirmado && podeCancelar` (`Index.
 
 ## Arquivos para abrir
 
-- `LabAgenda.Web/Services/AgendamentoService.cs` — cria, cancela, monta e-mails.
-- `LabAgenda.Web/Controllers/AgendamentosController.cs` — rotas, filtros, autorização e `TempData`.
-- `LabAgenda.Web/Models/Agendamento.cs` e `StatusAgendamento.cs` — domínio.
-- `LabAgenda.Web/ViewModels/AgendamentoFormVM.cs` e `CancelamentoVM.cs` — formulários.
-- `LabAgenda.Web/Views/Agendamentos/{Index,Create,Cancelar}.cshtml` — telas.
+- `LaboratHora.Web/Services/AgendamentoService.cs` — cria, cancela, monta e-mails.
+- `LaboratHora.Web/Controllers/AgendamentosController.cs` — rotas, filtros, autorização e `TempData`.
+- `LaboratHora.Web/Models/Agendamento.cs` e `StatusAgendamento.cs` — domínio.
+- `LaboratHora.Web/ViewModels/AgendamentoFormVM.cs` e `CancelamentoVM.cs` — formulários.
+- `LaboratHora.Web/Views/Agendamentos/{Index,Create,Cancelar}.cshtml` — telas.
 - Documentos relacionados: [`05-cruds-e-integridade.md`](05-cruds-e-integridade.md), [`07-email-resend-e-falhas.md`](07-email-resend-e-falhas.md), [`08-ui-ux-e-fluxos.md`](08-ui-ux-e-fluxos.md), [`09-guia-de-apresentacao.md`](09-guia-de-apresentacao.md), [índice](README.md).

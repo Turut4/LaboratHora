@@ -268,10 +268,10 @@ Onde a abstração **faz** sentido, ela existe: `IEmailService` isola um serviç
 
 ## Arquivos para abrir
 
-- `LabAgenda.Web/Models/Usuario.cs`, `Laboratorio.cs`, `Agendamento.cs`, `Papel.cs`, `StatusAgendamento.cs`
-- `LabAgenda.Web/Data/AppDbContext.cs`
-- `LabAgenda.Web/Data/SeedData.cs`
-- `LabAgenda.Web/Data/DbUpdateExceptionExtensions.cs`
-- `LabAgenda.Web/Migrations/20261204231458_Inicial.cs`
-- `LabAgenda.Web/Services/AgendamentoService.cs`
-- `LabAgenda.Web/Controllers/UsuariosController.cs` (tratamento de duplicidade e vínculo)
+- `LaboratHora.Web/Models/Usuario.cs`, `Laboratorio.cs`, `Agendamento.cs`, `Papel.cs`, `StatusAgendamento.cs`
+- `LaboratHora.Web/Data/AppDbContext.cs`
+- `LaboratHora.Web/Data/SeedData.cs`
+- `LaboratHora.Web/Data/DbUpdateExceptionExtensions.cs`
+- `LaboratHora.Web/Migrations/20261204231458_Inicial.cs`
+- `LaboratHora.Web/Services/AgendamentoService.cs`
+- `LaboratHora.Web/Controllers/UsuariosController.cs` (tratamento de duplicidade e vínculo)

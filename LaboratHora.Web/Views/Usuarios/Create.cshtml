@@ -1,0 +1,57 @@
+@model UsuarioFormVM
+@{
+    ViewData["Title"] = "Novo usuário";
+}
+
+<header class="page-header">
+    <div>
+        <h1>Novo usuário</h1>
+        <p>Cadastre os dados de acesso e o perfil que a pessoa utilizará no sistema.</p>
+    </div>
+</header>
+
+<form asp-action="Create" method="post" class="surface-card form-card">
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+    <div class="mb-3">
+        <label asp-for="Nome" class="form-label"></label>
+        <input asp-for="Nome" class="form-control" placeholder="Nome completo" />
+        <span asp-validation-for="Nome" class="field-validation-error"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="off" placeholder="nome@instituicao.br" />
+        <span asp-validation-for="Email" class="field-validation-error"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Matricula" class="form-label"></label>
+            <input asp-for="Matricula" class="form-control" placeholder="Ex.: 2026001" />
+            <span asp-validation-for="Matricula" class="field-validation-error"></span>
+        </div>
+
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Papel" class="form-label"></label>
+            <select asp-for="Papel" asp-items="Html.GetEnumSelectList<Papel>()" class="form-select"></select>
+            <span asp-validation-for="Papel" class="field-validation-error"></span>
+        </div>
+    </div>
+
+    <div>
+        <label asp-for="Senha" class="form-label"></label>
+        <input asp-for="Senha" class="form-control" autocomplete="new-password"
+               data-val="true" data-val-required="A senha é obrigatória." />
+        <span asp-validation-for="Senha" class="field-validation-error"></span>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Salvar usuário</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,33 @@
+﻿@{
+    ViewData["Title"] = "Início";
+}
+
+<section class="public-hero">
+    <div class="hero-content">
+        <h1>Agendamento de laboratórios, sem conflitos.</h1>
+        <p class="lead">
+            Consulte os espaços disponíveis, registre horários e acompanhe seus agendamentos em um só lugar.
+        </p>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-lg">Entrar no LaboratHora</a>
+        <p class="hero-note">
+            O acesso é feito com a conta cadastrada pelo administrador. Não há cadastro público.
+        </p>
+    </div>
+    <aside class="hero-panel" aria-label="Como funciona">
+        <h2>Como funciona</h2>
+        <ol class="hero-steps">
+            <li>
+                <strong>Escolha o laboratório</strong>
+                <span>Consulte a capacidade e os equipamentos disponíveis.</span>
+            </li>
+            <li>
+                <strong>Reserve o horário</strong>
+                <span>Informe a data, o período e o motivo da utilização.</span>
+            </li>
+            <li>
+                <strong>Acompanhe a reserva</strong>
+                <span>Visualize seus agendamentos e cancele quando necessário.</span>
+            </li>
+        </ol>
+    </aside>
+</section>

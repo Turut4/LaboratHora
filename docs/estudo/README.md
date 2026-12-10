@@ -1,4 +1,6 @@
-# Estudo do LabAgenda — índice e guia
+# Estudo do LaboratHora — índice e guia
+
+Para a banca, abra a [apresentação ao professor](11-apresentacao-ao-professor.md), com a fala, a sequência da demonstração e os pontos do código para mostrar.
 
 ## O que você deve saber ao final
 
@@ -10,7 +12,7 @@
 
 ## Objetivo e público
 
-Esta pasta reúne documentação de estudo do **LabAgenda**, um sistema ASP.NET Core MVC de agendamento de laboratórios acadêmicos. O objetivo não é substituir o código, e sim explicar **por que** cada peça existe, **como** ela funciona, **qual alternativa foi descartada** e **qual trade-off** foi aceito.
+Esta pasta reúne documentação de estudo do **LaboratHora**, um sistema ASP.NET Core MVC de agendamento de laboratórios acadêmicos. O objetivo não é substituir o código, e sim explicar **por que** cada peça existe, **como** ela funciona, **qual alternativa foi descartada** e **qual trade-off** foi aceito.
 
 O público é o autor do projeto, que precisa:
 
@@ -71,6 +73,7 @@ Em uma frase: **o navegador autentica por cookie, o controller autoriza, o servi
 | 08 | [UI, UX e fluxos](08-ui-ux-e-fluxos.md) | Navbar, Bootstrap, TempData, validação, responsividade e o caminho de cada tela. |
 | 09 | [Guia de apresentação](09-guia-de-apresentacao.md) | Roteiro de demonstração, ordem de fala e respostas para perguntas prováveis. |
 | 10 | [Mapa de arquivos](10-mapa-de-arquivos.md) | Onde está cada requisito, arquivo por arquivo, para navegar rápido no código. |
+| 11 | [Apresentação ao professor](11-apresentacao-ao-professor.md) | Fala em primeira pessoa, demonstração, leitura do código e defesa das decisões. |
 
 ## Glossário curto
 
@@ -97,11 +100,11 @@ Em uma frase: **o navegador autentica por cookie, o controller autoriza, o servi
 
 | Requisito | Documento | Arquivo principal |
 |---|---|---|
-| Login, logout e acesso negado | [04](04-autenticacao-e-autorizacao.md) | `LabAgenda.Web/Controllers/AccountController.cs` |
-| Cookie, claims e expiração | [04](04-autenticacao-e-autorizacao.md) | `LabAgenda.Web/Program.cs:16-23`; `AccountController.cs:70-81` |
+| Login, logout e acesso negado | [04](04-autenticacao-e-autorizacao.md) | `LaboratHora.Web/Controllers/AccountController.cs` |
+| Cookie, claims e expiração | [04](04-autenticacao-e-autorizacao.md) | `LaboratHora.Web/Program.cs:16-23`; `AccountController.cs:70-81` |
 | Hash de senha | [04](04-autenticacao-e-autorizacao.md) | `AccountController.cs:57`; `UsuariosController.cs:86`; `SeedData.cs:40` |
-| CRUD de usuários (Admin) | [05](05-cruds-e-integridade.md) | `LabAgenda.Web/Controllers/UsuariosController.cs` |
-| CRUD de laboratórios | [05](05-cruds-e-integridade.md) | `LabAgenda.Web/Controllers/LaboratoriosController.cs` |
+| CRUD de usuários (Admin) | [05](05-cruds-e-integridade.md) | `LaboratHora.Web/Controllers/UsuariosController.cs` |
+| CRUD de laboratórios | [05](05-cruds-e-integridade.md) | `LaboratHora.Web/Controllers/LaboratoriosController.cs` |
 | Duplicidade vira erro de validação | [05](05-cruds-e-integridade.md) | `UsuariosController.cs:64-99`; `LaboratoriosController.cs:66-87` |
 | Exclusão bloqueada por vínculo | [05](05-cruds-e-integridade.md) | `UsuariosController.cs:247-264`; `LaboratoriosController.cs:181-198` |
 | Criação de agendamento | [06](06-agendamentos-conflito-e-cancelamento.md) | `AgendamentosController.cs:65-117`; `AgendamentoService.cs:30-80` |
@@ -111,13 +114,13 @@ Em uma frase: **o navegador autentica por cookie, o controller autoriza, o servi
 | Professor não cancela de outro | [04](04-autenticacao-e-autorizacao.md) / [06](06-agendamentos-conflito-e-cancelamento.md) | `AgendamentosController.cs:208-209`; `AgendamentoService.cs:111-114` |
 | E-mail de confirmação/cancelamento | [07](07-email-resend-e-falhas.md) | `Services/ResendEmailService.cs`; `AgendamentoService.cs:146-190` |
 | Falha de e-mail não desfaz | [07](07-email-resend-e-falhas.md) | `AgendamentoService.cs:131-144`; `AgendamentosController.cs:112-114` |
-| Seed do admin | [03](03-modelo-de-dados-e-ef-core.md) / [04](04-autenticacao-e-autorizacao.md) | `LabAgenda.Web/Data/SeedData.cs` |
+| Seed do admin | [03](03-modelo-de-dados-e-ef-core.md) / [04](04-autenticacao-e-autorizacao.md) | `LaboratHora.Web/Data/SeedData.cs` |
 | Banco, migration e FKs Restrict | [03](03-modelo-de-dados-e-ef-core.md) | `Data/AppDbContext.cs`; `Migrations/20261204231458_Inicial.cs` |
 | Layout, alertas e responsividade | [08](08-ui-ux-e-fluxos.md) | `Views/Shared/_Layout.cshtml`; views com `table-responsive` |
 
 ## Convenções desta documentação
 
-- Citações seguem o formato `LabAgenda.Web/Services/AgendamentoService.cs:42-68`; as linhas foram conferidas no código.
+- Citações seguem o formato `LaboratHora.Web/Services/AgendamentoService.cs:42-68`; as linhas foram conferidas no código.
 - **Limitação atual** descreve o que o projeto não faz hoje; **Como seria em produção** indica o caminho, sem transformar o texto em lista de defeitos.
 - Os identificadores de código permanecem em português e com a grafia original.
 - Diagramas usam Mermaid e podem ser lidos no GitHub, no VS Code ou em qualquer renderizador compatível.

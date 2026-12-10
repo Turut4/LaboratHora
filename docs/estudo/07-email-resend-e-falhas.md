@@ -1,6 +1,6 @@
 # 07 — E-mail com Resend e tratamento de falhas
 
-O LabAgenda envia dois e-mails: confirmação ao criar um agendamento e aviso de cancelamento. O envio é feito por HTTP puro contra a API do Resend, sem SDK, e **nunca** pode desfazer uma reserva já salva. Este documento explica o contrato, a configuração, os templates e o que acontece quando não há chave.
+O LaboratHora envia dois e-mails: confirmação ao criar um agendamento e aviso de cancelamento. O envio é feito por HTTP puro contra a API do Resend, sem SDK, e **nunca** pode desfazer uma reserva já salva. Este documento explica o contrato, a configuração, os templates e o que acontece quando não há chave.
 
 ## O que você deve saber ao final
 
@@ -18,7 +18,7 @@ O LabAgenda envia dois e-mails: confirmação ao criar um agendamento e aviso de
 ## 1. Contrato e implementação
 
 ```csharp
-// LabAgenda.Web/Services/IEmailService.cs
+// LaboratHora.Web/Services/IEmailService.cs
 public interface IEmailService
 {
     Task EnviarAsync(string para, string assunto, string html);
@@ -27,19 +27,19 @@ public interface IEmailService
 
 A interface tem um método só. Isso permite que `AgendamentoService` dependa de uma abstração e não saiba que o provedor é o Resend — trocar de provedor ou criar um fake para teste não exige tocar na regra de negócio.
 
-Implementação: `LabAgenda.Web/Services/ResendEmailService.cs:6-55`.
+Implementação: `LaboratHora.Web/Services/ResendEmailService.cs:6-55`.
 
 | Elemento | Valor | Linha |
 |---|---|---|
 | Endpoint | `https://api.resend.com/emails` | `:8` |
 | Dependências | `HttpClient`, `IConfiguration`, `ILogger<ResendEmailService>` | `:10-22` |
 | Chave | `Resend:ApiKey` | `:26` |
-| Remetente | `Resend:From`, fallback `LabAgenda <onboarding@resend.dev>` | `:36` |
+| Remetente | `Resend:From`, fallback `LaboratHora <onboarding@resend.dev>` | `:36` |
 | Autenticação | header `Authorization: Bearer {apiKey}` | `:39` |
 | Corpo | `from`, `to` (array), `subject`, `html` | `:40-46` |
 | Erro HTTP | `HttpRequestException` com status e corpo | `:48-54` |
 
-**Por que `HttpClient` tipado?** `builder.Services.AddHttpClient<IEmailService, ResendEmailService>()` (`LabAgenda.Web/Program.cs:13`) registra o serviço com um `HttpClient` gerenciado pelo `IHttpClientFactory`. Isso evita o problema clássico de criar `new HttpClient()` por chamada (esgotamento de sockets) e centraliza timeout/handler. A alternativa — instanciar `HttpClient` dentro do service — funcionaria na demo, mas é o tipo de erro que um professor cobra.
+**Por que `HttpClient` tipado?** `builder.Services.AddHttpClient<IEmailService, ResendEmailService>()` (`LaboratHora.Web/Program.cs:13`) registra o serviço com um `HttpClient` gerenciado pelo `IHttpClientFactory`. Isso evita o problema clássico de criar `new HttpClient()` por chamada (esgotamento de sockets) e centraliza timeout/handler. A alternativa — instanciar `HttpClient` dentro do service — funcionaria na demo, mas é o tipo de erro que um professor cobra.
 
 **Por que o service é `Scoped`?** `AgendamentoService` é registrado como `Scoped` (`Program.cs:14`) e depende de `IEmailService`; o `AddHttpClient` registra o cliente tipado como transiente, compatível com o escopo por requisição. `IConfiguration` e `ILogger` são singleton, então não há ciclo.
 
@@ -47,24 +47,24 @@ Implementação: `LabAgenda.Web/Services/ResendEmailService.cs:6-55`.
 
 ## 2. Configuração e segredos
 
-`LabAgenda.Web/appsettings.json:5-8`:
+`LaboratHora.Web/appsettings.json:5-8`:
 
 ```json
 "Resend": {
   "ApiKey": "",
-  "From": "LabAgenda <onboarding@resend.dev>"
+  "From": "LaboratHora <onboarding@resend.dev>"
 }
 ```
 
 O arquivo vai para o Git **sem segredo**: `ApiKey` vazia. Em desenvolvimento a chave entra por user-secrets, como no `README.md:57-64`:
 
 ```bash
-dotnet user-secrets set "Resend:ApiKey" "re_sua_chave_aqui" --project LabAgenda.Web
+dotnet user-secrets set "Resend:ApiKey" "re_sua_chave_aqui" --project LaboratHora.Web
 ```
 
 | Ambiente | Onde a chave deveria ficar | Por quê |
 |---|---|---|
-| Desenvolvimento | user-secrets (`UserSecretsId` em `LabAgenda.Web.csproj:7`) | fora do repositório, por máquina |
+| Desenvolvimento | user-secrets (`UserSecretsId` em `LaboratHora.Web.csproj:7`) | fora do repositório, por máquina |
 | Produção | variável de ambiente | o provedor injeta sem versionar |
 | Repositório | nunca | vazamento de credencial |
 
@@ -77,7 +77,7 @@ dotnet user-secrets set "Resend:ApiKey" "re_sua_chave_aqui" --project LabAgenda.
 ## 3. O payload e o tratamento de erro
 
 ```csharp
-// LabAgenda.Web/Services/ResendEmailService.cs:26-54 (resumido)
+// LaboratHora.Web/Services/ResendEmailService.cs:26-54 (resumido)
 var apiKey = _configuration["Resend:ApiKey"];
 if (string.IsNullOrWhiteSpace(apiKey))
 {
@@ -85,7 +85,7 @@ if (string.IsNullOrWhiteSpace(apiKey))
     throw new InvalidOperationException("Resend:ApiKey não está configurada. ...");
 }
 
-var from = _configuration["Resend:From"] ?? "LabAgenda <onboarding@resend.dev>";
+var from = _configuration["Resend:From"] ?? "LaboratHora <onboarding@resend.dev>";
 using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint);
 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
 request.Content = JsonContent.Create(new { from, to = new[] { para }, subject = assunto, html });
@@ -118,7 +118,7 @@ Os HTMLs são montados por `MontarHtmlConfirmacao` (`AgendamentoService.cs:146-1
 | Cancelamento | os mesmos + justificativa + quem cancelou | `:175-189` |
 
 ```csharp
-// LabAgenda.Web/Services/AgendamentoService.cs:146-160 (resumido)
+// LaboratHora.Web/Services/AgendamentoService.cs:146-160 (resumido)
 var usuario = WebUtility.HtmlEncode(agendamento.Usuario!.Nome);
 var laboratorio = WebUtility.HtmlEncode(agendamento.Laboratorio!.Numero);
 var motivo = WebUtility.HtmlEncode(agendamento.Motivo);
@@ -233,7 +233,7 @@ O `SPEC.md` §0 proíbe filas e background jobs, e o volume do sistema é de uma
 
 **Com chave:**
 
-1. `dotnet user-secrets set "Resend:ApiKey" "re_..." --project LabAgenda.Web` (`README.md:57-64`).
+1. `dotnet user-secrets set "Resend:ApiKey" "re_..." --project LaboratHora.Web` (`README.md:57-64`).
 2. Use um usuário cujo e-mail seja o da conta Resend (limitação de domínio).
 3. Crie/cancele um agendamento e confira a caixa de entrada.
 4. Para simular erro, use uma chave inválida e confira que o status HTTP e o corpo aparecem na exceção/log (`ResendEmailService.cs:49-53`), sem quebrar o agendamento.
@@ -248,10 +248,10 @@ O `SPEC.md` §0 proíbe filas e background jobs, e o volume do sistema é de uma
 
 ## Arquivos para abrir
 
-- `LabAgenda.Web/Services/IEmailService.cs` — contrato.
-- `LabAgenda.Web/Services/ResendEmailService.cs` — chamada HTTP, chave e erros.
-- `LabAgenda.Web/Services/AgendamentoService.cs:131-190` — captura de falha e templates.
-- `LabAgenda.Web/Program.cs:13-14` — DI do cliente e do service.
-- `LabAgenda.Web/appsettings.json:5-8` — configuração sem segredo.
-- `LabAgenda.Web/Views/Shared/_Layout.cshtml:63-83` — alertas de sucesso/erro/aviso.
+- `LaboratHora.Web/Services/IEmailService.cs` — contrato.
+- `LaboratHora.Web/Services/ResendEmailService.cs` — chamada HTTP, chave e erros.
+- `LaboratHora.Web/Services/AgendamentoService.cs:131-190` — captura de falha e templates.
+- `LaboratHora.Web/Program.cs:13-14` — DI do cliente e do service.
+- `LaboratHora.Web/appsettings.json:5-8` — configuração sem segredo.
+- `LaboratHora.Web/Views/Shared/_Layout.cshtml:63-83` — alertas de sucesso/erro/aviso.
 - Documentos relacionados: [`06-agendamentos-conflito-e-cancelamento.md`](06-agendamentos-conflito-e-cancelamento.md), [`09-guia-de-apresentacao.md`](09-guia-de-apresentacao.md), [`10-mapa-de-arquivos.md`](10-mapa-de-arquivos.md), [índice](README.md).

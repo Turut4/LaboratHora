@@ -1,4 +1,4 @@
-# SPEC — LabAgenda: Agendamento de Laboratórios
+# SPEC — LaboratHora: Agendamento de Laboratórios
 
 > Documento de requisitos para o agente que vai implementar o sistema.
 > Origem: Prova II de Programação Web II (Sistemas de Informação — UEG). Entrega e apresentação ao professor em **10/12/2026**.
@@ -39,7 +39,7 @@ Pacotes NuGet esperados: `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrame
 ## 2. Estrutura de pastas
 
 ```
-LabAgenda.Web/
+LaboratHora.Web/
   Controllers/
     AccountController.cs        // login, logout, acesso negado
     UsuariosController.cs       // [Authorize(Roles="Admin")] CRUD
@@ -141,7 +141,7 @@ O `AgendamentoService` recebe `AppDbContext` e `IEmailService` por injeção. De
 | CRUD de usuários e papéis | ✅ | ❌ |
 | Ver laboratórios | ✅ | ✅ |
 | Criar/editar/excluir laboratórios | ✅ | ❌ |
-| Criar agendamento | ✅ | ✅ (sempre em nome próprio) |
+| Criar agendamento | ✅ (pode escolher o usuário dono) | ✅ (sempre em nome próprio) |
 | Ver agendamentos | todos | todos (para ver a disponibilidade); o botão Cancelar só aparece nos próprios |
 | Cancelar agendamento | qualquer um | só os próprios |
 
@@ -190,7 +190,7 @@ Observação para o README: sem domínio verificado, o Resend só permite `from:
 ```json
 {
   "ConnectionStrings": { "Default": "" },
-  "Resend": { "ApiKey": "", "From": "LabAgenda <onboarding@resend.dev>" },
+  "Resend": { "ApiKey": "", "From": "LaboratHora <onboarding@resend.dev>" },
   "SeedAdmin": { "Nome": "Administrador", "Email": "admin@labagenda.local", "Senha": "" }
 }
 ```

@@ -1,4 +1,6 @@
-# LabAgenda
+# LaboratHora
+
+![Logo do LaboratHora, um relógio com um chip no centro](LaboratHora.Web/wwwroot/images/laborathora.png)
 
 Sistema web de agendamento de laboratórios acadêmicos. Permite que administradores
 gerenciem usuários e laboratórios e que professores reservem horários, com bloqueio
@@ -49,24 +51,24 @@ dotnet tool restore
 Os segredos ficam em **user-secrets**, fora do Git. Rode na raiz do repositório:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=labagenda;Username=labagenda;Password=labagenda" --project LabAgenda.Web
-dotnet user-secrets set "SeedAdmin:Email" "admin@labagenda.local" --project LabAgenda.Web
-dotnet user-secrets set "SeedAdmin:Senha" "Admin@123" --project LabAgenda.Web
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5433;Database=labagenda;Username=labagenda;Password=labagenda" --project LaboratHora.Web
+dotnet user-secrets set "SeedAdmin:Email" "admin@labagenda.local" --project LaboratHora.Web
+dotnet user-secrets set "SeedAdmin:Senha" "Admin@123" --project LaboratHora.Web
 ```
 
 Opcional, para envio real de e-mail (veja a seção do Resend):
 
 ```bash
-dotnet user-secrets set "Resend:ApiKey" "re_sua_chave_aqui" --project LabAgenda.Web
+dotnet user-secrets set "Resend:ApiKey" "re_sua_chave_aqui" --project LaboratHora.Web
 ```
 
 `SeedAdmin:Nome` já tem o valor padrão `Administrador` em `appsettings.json`. O
-`Resend:From` também já vem configurado como `LabAgenda <onboarding@resend.dev>`.
+`Resend:From` também já vem configurado como `LaboratHora <onboarding@resend.dev>`.
 
 ## 3. Rodar a aplicação
 
 ```bash
-dotnet run --project LabAgenda.Web
+dotnet run --project LaboratHora.Web
 ```
 
 Ao iniciar, o `SeedData` aplica automaticamente as migrations pendentes
@@ -75,19 +77,19 @@ Ao iniciar, o `SeedData` aplica automaticamente as migrations pendentes
 Acesse <http://localhost:5028>.
 
 Para usar o perfil HTTPS (`https://localhost:7014`), rode
-`dotnet run --project LabAgenda.Web --launch-profile https`; ele exige um
+`dotnet run --project LaboratHora.Web --launch-profile https`; ele exige um
 certificado de desenvolvimento confiável (`dotnet dev-certs https --trust`).
 
 Para usar outra porta (por exemplo, 5080), informe `--urls`:
 
 ```bash
-dotnet run --project LabAgenda.Web --urls http://localhost:5080
+dotnet run --project LaboratHora.Web --urls http://localhost:5080
 ```
 
 Se preferir aplicar as migrations manualmente:
 
 ```bash
-dotnet ef database update --project LabAgenda.Web --startup-project LabAgenda.Web
+dotnet ef database update --project LaboratHora.Web --startup-project LaboratHora.Web
 ```
 
 ### Credenciais do seed local
@@ -121,17 +123,17 @@ cancelamento enviam mensagens de verdade.
 
 | Requisito | Arquivo / trecho |
 |---|---|
-| Login, logout e acesso negado | `LabAgenda.Web/Controllers/AccountController.cs`; views em `Views/Account/` |
-| Autenticação por cookie e claims | `LabAgenda.Web/Program.cs` (`AddAuthentication().AddCookie()`); claims em `AccountController.Login` |
-| Hash de senha (nunca texto puro) | `LabAgenda.Web/Controllers/AccountController.cs` e `UsuariosController.cs` (`PasswordHasher<Usuario>`) |
-| CRUD de usuários (somente Admin) | `LabAgenda.Web/Controllers/UsuariosController.cs`; views em `Views/Usuarios/` |
-| CRUD de laboratórios | `LabAgenda.Web/Controllers/LaboratoriosController.cs`; views em `Views/Laboratorios/` |
-| Criação e listagem de agendamentos | `LabAgenda.Web/Controllers/AgendamentosController.cs`; `Views/Agendamentos/` |
-| Regra de conflito de horário | `LabAgenda.Web/Services/AgendamentoService.cs` (`CriarAsync`) |
+| Login, logout e acesso negado | `LaboratHora.Web/Controllers/AccountController.cs`; views em `Views/Account/` |
+| Autenticação por cookie e claims | `LaboratHora.Web/Program.cs` (`AddAuthentication().AddCookie()`); claims em `AccountController.Login` |
+| Hash de senha (nunca texto puro) | `LaboratHora.Web/Controllers/AccountController.cs` e `UsuariosController.cs` (`PasswordHasher<Usuario>`) |
+| CRUD de usuários (somente Admin) | `LaboratHora.Web/Controllers/UsuariosController.cs`; views em `Views/Usuarios/` |
+| CRUD de laboratórios | `LaboratHora.Web/Controllers/LaboratoriosController.cs`; views em `Views/Laboratorios/` |
+| Criação e listagem de agendamentos | `LaboratHora.Web/Controllers/AgendamentosController.cs`; `Views/Agendamentos/` |
+| Regra de conflito de horário | `LaboratHora.Web/Services/AgendamentoService.cs` (`CriarAsync`) |
 | Cancelamento com justificativa e autorização | `AgendamentoService.CancelarAsync`; `AgendamentosController.Cancelar` (GET/POST) |
-| Envio de e-mail (Resend) | `LabAgenda.Web/Services/ResendEmailService.cs`, `IEmailService.cs` e templates em `AgendamentoService` |
-| Seed do administrador | `LabAgenda.Web/Data/SeedData.cs`; configuração em `appsettings.json` |
-| Banco, migrations e FKs Restrict | `LabAgenda.Web/Data/AppDbContext.cs`; `LabAgenda.Web/Migrations/`; `docker-compose.yml` |
+| Envio de e-mail (Resend) | `LaboratHora.Web/Services/ResendEmailService.cs`, `IEmailService.cs` e templates em `AgendamentoService` |
+| Seed do administrador | `LaboratHora.Web/Data/SeedData.cs`; configuração em `appsettings.json` |
+| Banco, migrations e FKs Restrict | `LaboratHora.Web/Data/AppDbContext.cs`; `LaboratHora.Web/Migrations/`; `docker-compose.yml` |
 | UX: navbar, alertas, responsividade, validação | `Views/Shared/_Layout.cshtml`; `Views/**/*.cshtml` (`table-responsive`, `_ValidationScriptsPartial`); `wwwroot/css/site.css` |
 
 ## 6. Verificação e aceite
@@ -139,12 +141,12 @@ cancelamento enviam mensagens de verdade.
 Build sem warnings:
 
 ```bash
-dotnet build LabAgenda.Web --nologo
+dotnet build LaboratHora.Web --nologo
 ```
 
 Fluxo mínimo de aceite:
 
-1. `docker compose up -d` e `dotnet run --project LabAgenda.Web`.
+1. `docker compose up -d` e `dotnet run --project LaboratHora.Web`.
 2. Entrar com o admin do seed.
 3. Criar dois professores (por exemplo, `prof1` e `prof2`) em **Usuários** e um
    laboratório em **Laboratórios**.

@@ -1,6 +1,6 @@
 # 09 — Guia de apresentação (10–15 minutos)
 
-Roteiro para demonstrar o LabAgenda ao professor, com ordem de fala, checklist de demo, arquivos para abrir na tela e respostas curtas para as perguntas prováveis. A regra é: **mostrar comportamento, explicar decisão, admitir limite**. Não decore código; decore o porquê.
+Roteiro para demonstrar o LaboratHora ao professor, com ordem de fala, checklist de demo, arquivos para abrir na tela e respostas curtas para as perguntas prováveis. A regra é: **mostrar comportamento, explicar decisão, admitir limite**. Não decore código; decore o porquê.
 
 ## O que você deve saber ao final
 
@@ -37,7 +37,7 @@ Marque antes de começar; a demo deve caber em 2–3 minutos.
 | # | Passo | Resultado esperado |
 |---|---|---|
 | 1 | `docker compose up -d` e `docker compose ps` | container `labagenda-postgres` saudável |
-| 2 | `dotnet run --project LabAgenda.Web` | app em `http://localhost:5028` |
+| 2 | `dotnet run --project LaboratHora.Web` | app em `http://localhost:5028` |
 | 3 | Login com o admin do seed | cai em `/Agendamentos` |
 | 4 | Criar dois professores em **Usuários** | e-mail/matrícula únicos; senha vira hash |
 | 5 | Criar um laboratório | aparece na lista; professor não vê botão de editar |
@@ -58,14 +58,14 @@ Marque antes de começar; a demo deve caber em 2–3 minutos.
 
 | Ordem | Arquivo | O que apontar | Doc |
 |---|---|---|---|
-| 1 | `LabAgenda.Web/Program.cs` | DI, cookie, pipeline, seed no startup | [01](01-visao-geral-e-arquitetura.md) |
-| 2 | `LabAgenda.Web/Data/AppDbContext.cs` | índices únicos, enums como int, FK `Restrict` | [03](03-modelo-de-dados-e-ef-core.md) |
-| 3 | `LabAgenda.Web/Controllers/AccountController.cs` | claims, hash, mensagem genérica de login | [04](04-autenticacao-e-autorizacao.md) |
-| 4 | `LabAgenda.Web/Controllers/UsuariosController.cs` | `UsuarioFormVM`, duplicidade, `23505`, regras de Admin | [05](05-cruds-e-integridade.md) |
-| 5 | `LabAgenda.Web/Services/AgendamentoService.cs` | sobreposição estrita, salvar antes do e-mail, cancelamento | [06](06-agendamentos-conflito-e-cancelamento.md) |
-| 6 | `LabAgenda.Web/Controllers/AgendamentosController.cs` | `[Authorize]`, `UsuarioId` do claim, `Forbid`, filtros | [06](06-agendamentos-conflito-e-cancelamento.md) |
-| 7 | `LabAgenda.Web/Services/ResendEmailService.cs` | `HttpClient`, Bearer, chave vazia, erro HTTP | [07](07-email-resend-e-falhas.md) |
-| 8 | `LabAgenda.Web/Views/Shared/_Layout.cshtml` | navbar condicional e alertas | [08](08-ui-ux-e-fluxos.md) |
+| 1 | `LaboratHora.Web/Program.cs` | DI, cookie, pipeline, seed no startup | [01](01-visao-geral-e-arquitetura.md) |
+| 2 | `LaboratHora.Web/Data/AppDbContext.cs` | índices únicos, enums como int, FK `Restrict` | [03](03-modelo-de-dados-e-ef-core.md) |
+| 3 | `LaboratHora.Web/Controllers/AccountController.cs` | claims, hash, mensagem genérica de login | [04](04-autenticacao-e-autorizacao.md) |
+| 4 | `LaboratHora.Web/Controllers/UsuariosController.cs` | `UsuarioFormVM`, duplicidade, `23505`, regras de Admin | [05](05-cruds-e-integridade.md) |
+| 5 | `LaboratHora.Web/Services/AgendamentoService.cs` | sobreposição estrita, salvar antes do e-mail, cancelamento | [06](06-agendamentos-conflito-e-cancelamento.md) |
+| 6 | `LaboratHora.Web/Controllers/AgendamentosController.cs` | `[Authorize]`, `UsuarioId` do claim, `Forbid`, filtros | [06](06-agendamentos-conflito-e-cancelamento.md) |
+| 7 | `LaboratHora.Web/Services/ResendEmailService.cs` | `HttpClient`, Bearer, chave vazia, erro HTTP | [07](07-email-resend-e-falhas.md) |
+| 8 | `LaboratHora.Web/Views/Shared/_Layout.cshtml` | navbar condicional e alertas | [08](08-ui-ux-e-fluxos.md) |
 
 **Se pedirem “o coração do sistema”:** abra `AgendamentoService.cs` e leia a condição `novo.HoraInicio < a.HoraFim && novo.HoraFim > a.HoraInicio` (`:47-48`). Explique que os operadores estritos permitem horários encostados e que só `Confirmado` bloqueia (`:46`).
 
@@ -92,7 +92,7 @@ Marque antes de começar; a demo deve caber em 2–3 minutos.
 | 15 | Como o cookie funciona? | Login grava claims (`NameIdentifier`, `Name`, `Email`, `Role`) num cookie assinado; cada request é autenticado e autorizado. |
 | 16 | Por que não JWT? | É uma app web server-side com Razor; o cookie é mais simples, o navegador o envia sozinho e o logout remove o cookie. Não há revogação server-side imediata. |
 | 17 | Como o Admin é criado? | `SeedData.InicializarAsync` aplica migrations e insere um Admin se não houver nenhum; senha vem de user-secret/ambiente. |
-| 18 | Como rodar? | `docker compose up -d`, user-secrets, `dotnet run --project LabAgenda.Web`, acessar `http://localhost:5028`. |
+| 18 | Como rodar? | `docker compose up -d`, user-secrets, `dotnet run --project LaboratHora.Web`, acessar `http://localhost:5028`. |
 | 19 | O que faria diferente em produção? | Constraint de exclusão/transação, revogação de cookie, fuso configurável, outbox de e-mail e logs/monitoramento. |
 | 20 | Por que FK `Restrict`? | Excluir usuário/lab com histórico apagaria auditoria; `Restrict` bloqueia e a app mostra a mensagem de vínculo. |
 | 21 | Por que `[Bind]` em laboratório e VM em usuário? | `Usuario` tem `SenhaHash` e precisa de senha opcional; laboratório tem 3 campos, `[Bind]` basta. |
@@ -154,7 +154,7 @@ Marque antes de começar; a demo deve caber em 2–3 minutos.
 
 - `README.md` — comandos, credenciais e aceite.
 - `SPEC.md` — requisitos e critérios usados na fala.
-- `LabAgenda.Web/Services/AgendamentoService.cs` — regra central.
-- `LabAgenda.Web/Controllers/AgendamentosController.cs` — autorização e fluxo.
+- `LaboratHora.Web/Services/AgendamentoService.cs` — regra central.
+- `LaboratHora.Web/Controllers/AgendamentosController.cs` — autorização e fluxo.
 - `docs/estudo/06-agendamentos-conflito-e-cancelamento.md` e `07-email-resend-e-falhas.md` — detalhes para perguntas.
 - [Índice do estudo](README.md) e [`10-mapa-de-arquivos.md`](10-mapa-de-arquivos.md) — navegação rápida.

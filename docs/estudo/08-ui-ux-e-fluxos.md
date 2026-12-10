@@ -1,6 +1,6 @@
 # 08 — UI, Razor, navegação e experiência
 
-O LabAgenda não tem front-end separado: as telas são Razor (`.cshtml`) renderizadas no servidor, com Bootstrap 5 local. Este documento explica o layout, os alertas, a validação em duas camadas, a matriz de acesso e o caminho que cada papel percorre.
+O LaboratHora não tem front-end separado: as telas são Razor (`.cshtml`) renderizadas no servidor, com Bootstrap 5 local. Este documento explica o layout, os alertas, a validação em duas camadas, a matriz de acesso e o caminho que cada papel percorre.
 
 ## O que você deve saber ao final
 
@@ -15,19 +15,19 @@ O LabAgenda não tem front-end separado: as telas são Razor (`.cshtml`) renderi
 
 ## 1. O layout
 
-`LabAgenda.Web/Views/Shared/_Layout.cshtml` é a única página "comum". Ele define `lang="pt-BR"`, viewport e os assets (`:1-11`), a navbar (`:13-61`), a área de alertas (`:62-83`), o `RenderBody` (`:84-86`) e os scripts (`:94-97`).
+`LaboratHora.Web/Views/Shared/_Layout.cshtml` é a única página "comum". Ele define `lang="pt-BR"`, viewport e os assets (`:6-16`), a navbar (`:19-73`), a área de alertas (`:74-95`), o `RenderBody` (`:96-99`), o footer (`:101-105`) e os scripts (`:106-109`). O link "Ir para o conteúdo" (`:18`) permite pular a navegação pelo teclado.
 
 | Área | Comportamento | Linha |
 |---|---|---|
-| Navbar | `navbar-expand-sm` + botão `navbar-toggler` com `aria-label` | `:14-21` |
-| Links autenticados | Agendamentos e Laboratórios | `:23-30` |
-| Link de Admin | Usuários, só se `User.IsInRole("Admin")` | `:31-36` |
-| Usuário logado | `@User.Identity.Name` + botão Sair (form POST) | `:40-49` |
-| Anônimo | link Entrar | `:51-56` |
-| Alertas | `Sucesso` verde, `Erro` vermelho, `Aviso` amarelo | `:63-83` |
-| Scripts | jQuery, bundle do Bootstrap, `site.js`, seção `Scripts` | `:94-97` |
+| Navbar | `navbar-expand-md` + botão `navbar-toggler` com `aria-label` | `:20-33` |
+| Links autenticados | Agendamentos e Laboratórios, com estado ativo e `aria-current` | `:34-50` |
+| Link de Admin | Usuários, só se `User.IsInRole("Admin")` | `:43-48` |
+| Usuário logado | `@User.Identity.Name` + botão Sair (form POST) | `:52-62` |
+| Anônimo | link Entrar | `:63-68` |
+| Alertas | `Sucesso` verde, `Erro` vermelho, `Aviso` amarelo | `:75-95` |
+| Scripts | jQuery, bundle do Bootstrap, `site.js`, seção `Scripts` | `:106-109` |
 
-**Por que o logout é POST?** Porque encerrar sessão muda estado. Um GET poderia ser disparado por prefetch, imagem ou link de terceiro. O formulário usa `asp-controller`/`asp-action` com `method="post"` (`:46-48`); o FormTagHelper adiciona o token antiforgery automaticamente, e a ação exige `[ValidateAntiForgeryToken]` (`AccountController.cs:91-97`).
+**Por que o logout é POST?** Porque encerrar sessão muda estado. Um GET poderia ser disparado por prefetch, imagem ou link de terceiro. O formulário usa `asp-controller`/`asp-action` com `method="post"` (`:58-60`); o FormTagHelper adiciona o token antiforgery automaticamente, e a ação exige `[ValidateAntiForgeryToken]` (`AccountController.cs:91-97`).
 
 **Por que os links são condicionais?** Para não oferecer uma porta que leva a acesso negado. Mas a proteção real está nos controllers (`[Authorize(Roles = "Admin")]`); o `@if` é apenas UX. O SPEC §5 diz isso explicitamente.
 
@@ -39,15 +39,16 @@ O projeto usa o Bootstrap que veio no template, servido localmente em `wwwroot/l
 
 | Recurso | Onde | Efeito |
 |---|---|---|
-| `table-responsive` | `Views/Agendamentos/Index.cshtml:46`; `Views/Usuarios/Index.cshtml:18`; `Views/Laboratorios/Index.cshtml:20` | tabela rola horizontalmente em telas estreitas |
-| Grid `col-12 col-sm-*` | `Views/Agendamentos/Index.cshtml:18-33`; `Create.cshtml:29-46` | filtros e horários empilham no celular |
-| `d-flex flex-wrap` | cabeçalhos de listagem (`Index.cshtml:12`) | título e botão não se sobrepõem |
-| `navbar-expand-sm` | `_Layout.cshtml:14` | menu colapsa abaixo de `sm` |
-| `text-nowrap` | colunas de data/hora (`Index.cshtml:64-68`) | evita quebra feia em datas |
+| `table-responsive` | dentro de `.table-card` nas listagens de Agendamentos, Usuários e Laboratórios | tabela rola horizontalmente em telas estreitas |
+| Grid `col-12 col-sm-*` | `Views/Agendamentos/Index.cshtml:21-44`; `Create.cshtml:32-50` | filtros e horários empilham no celular |
+| `.page-header` | cabeçalhos das telas | título, descrição e ação se reorganizam sem sobreposição |
+| `navbar-expand-md` | `_Layout.cshtml:20` | menu colapsa abaixo de `md` |
+| `text-nowrap` | colunas de data/hora (`Agendamentos/Index.cshtml:76-78`) | evita quebra feia em datas |
+| `.surface-card`, `.form-card`, `.empty-state`, `.status-badge` | `wwwroot/css/site.css` e views | identidade visual e estados consistentes sem novo framework |
 
-**Limitação atual:** não houve teste visual em dispositivo real nem em navegadores além do usado no desenvolvimento. O que se pode afirmar é que as classes responsivas do Bootstrap estão aplicadas; a verificação é manual, redimensionando a janela.
+**Verificação atual:** as telas foram exercitadas no navegador em 1280×800 e 390×844, incluindo menu móvel, ausência de overflow da página e foco visível por teclado. Não houve teste em dispositivo físico, em outros navegadores ou com leitor de tela.
 
-**Como seria em produção:** teste em viewports reais (DevTools e um celular), contraste AA, navegação por teclado e leitor de tela.
+**Como seria em produção:** teste em dispositivos reais, auditoria formal de contraste AA e navegação com leitor de tela.
 
 ---
 
@@ -56,7 +57,7 @@ O projeto usa o Bootstrap que veio no template, servido localmente em `wwwroot/l
 Razor é o motor de templates do ASP.NET Core: ele executa C# no servidor e emite HTML. Um `asp-for` não é JavaScript; é um Tag Helper que gera `id`, `name` e `value` corretos.
 
 ```cshtml
-@* LabAgenda.Web/Views/Agendamentos/Create.cshtml:30-45 (resumido) *@
+@* LaboratHora.Web/Views/Agendamentos/Create.cshtml:32-49 (resumido) *@
 <div class="col-12 col-md-4 mb-3">
     <label asp-for="Data" class="form-label"></label>
     <input asp-for="Data" type="date" class="form-control" />
@@ -83,9 +84,9 @@ O partial carrega `jquery.validate` e `jquery.validate.unobtrusive`. Sem ele, os
 
 **Por que manter a validação do servidor mesmo assim?** Porque JavaScript pode ser desligado e requisições podem ser forjadas. O cliente é conveniência; o servidor é a regra. Exemplos: senha obrigatória no Create é checada no controller (`UsuariosController.cs:55-62`), e a justificativa mínima é checada no service (`AgendamentoService.cs:89-94`).
 
-**`asp-validation-summary="ModelOnly"`:** mostra apenas erros globais (não ligados a um campo), como a mensagem de conflito de horário ou “E-mail ou senha inválidos.” (`Views/Agendamentos/Create.cshtml:12`, `Views/Account/Login.cshtml:13`). Erros de campo aparecem no `asp-validation-for` ao lado do input. Essa separação evita duplicar a mesma mensagem.
+**`asp-validation-summary="ModelOnly"`:** mostra apenas erros globais (não ligados a um campo), como a mensagem de conflito de horário ou “E-mail ou senha inválidos.” (`Views/Agendamentos/Create.cshtml:15`, `Views/Account/Login.cshtml:13`). Erros de campo aparecem no `asp-validation-for` ao lado do input. Essa separação evita duplicar a mesma mensagem.
 
-**Exceção deliberada:** no Create de usuário, o input de senha recebe `data-val-required` manualmente (`Views/Usuarios/Create.cshtml:39-40`), porque o ViewModel permite senha nula (para o Edit). Sem esse ajuste, o cliente não saberia que a senha é obrigatória só naquela tela.
+**Exceção deliberada:** no Create de usuário, o input de senha recebe `data-val-required` manualmente (`Views/Usuarios/Create.cshtml:43-46`), porque o ViewModel permite senha nula (para o Edit). Sem esse ajuste, o cliente não saberia que a senha é obrigatória só naquela tela.
 
 ---
 
@@ -94,7 +95,7 @@ O partial carrega `jquery.validate` e `jquery.validate.unobtrusive`. Sem ele, os
 `TempData` é um armazenamento de curta duração (por padrão, cookie) que sobrevive **exatamente um redirect**. O controller grava `TempData["Sucesso"]`, `TempData["Erro"]` ou `TempData["Aviso"]` e devolve `RedirectToAction`; a próxima requisição lê e o layout renderiza. Ao ler, o valor é consumido — por isso o alerta não reaparece ao atualizar a página.
 
 ```csharp
-// LabAgenda.Web/Controllers/AgendamentosController.cs:112-116
+// LaboratHora.Web/Controllers/AgendamentosController.cs:112-116
 TempData[resultado.EmailFalhou ? "Aviso" : "Sucesso"] = resultado.EmailFalhou
     ? MensagemEmailFalhou
     : "Agendamento criado com sucesso.";
@@ -120,7 +121,7 @@ return RedirectToAction(nameof(Index));
 | `/Account/Login` | formulário | redirect para Home | redirect para Home |
 | `/Account/AcessoNegado` | página de acesso negado (200; o handler redireciona para cá) | idem | idem |
 | `/Agendamentos` | redirect para Login | lista tudo | lista tudo |
-| `/Agendamentos/Create` | redirect para Login | cria em nome próprio | cria em nome próprio |
+| `/Agendamentos/Create` | redirect para Login | cria em nome próprio | cria em nome próprio ou escolhe o usuário |
 | `/Agendamentos/Cancelar/{id}` | redirect para Login | só os próprios (senão acesso negado) | qualquer um |
 | `/Laboratorios` e `/Details` | redirect para Login | vê | vê |
 | `/Laboratorios/Create|Edit|Delete` | redirect para Login | acesso negado | permite |
@@ -145,14 +146,14 @@ flowchart TD
 
 ## 7. Home, erro e limpeza do template
 
-- **Home anônima:** landing com título, explicação de que não há cadastro público e botão Entrar (`Views/Home/Index.cshtml:5-12`).
+- **Home anônima:** landing em `.public-hero`, com apresentação, três passos, explicação de que não há cadastro público e botão Entrar (`Views/Home/Index.cshtml:5-33`).
 - **Home autenticada:** `HomeController.Index` redireciona para `Agendamentos` (`HomeController.cs:11-14`). Assim o usuário logado nunca vê a landing.
-- **Erro em pt-BR:** `Views/Shared/Error.cshtml:6-16` mostra “Ocorreu um erro ao processar a solicitação.” e o ID da requisição quando disponível. Em produção o pipeline usa `UseExceptionHandler("/Home/Error")` (`Program.cs:27-31`).
-- **Privacy removida:** não existe `Views/Home/Privacy.cshtml` no projeto, atendendo ao critério de “sem código morto do template” (`SPEC.md` §10). O footer foi mantido simples (`_Layout.cshtml:89-93`).
+- **Erro em pt-BR:** `Views/Shared/Error.cshtml:6-16` mostra “Ocorreu um erro ao processar a solicitação.”, ação de retorno e o ID da requisição quando disponível. Em produção o pipeline usa `UseExceptionHandler("/Home/Error")` (`Program.cs:27-31`).
+- **Privacy removida:** não existe `Views/Home/Privacy.cshtml` no projeto, atendendo ao critério de “sem código morto do template” (`SPEC.md` §10). O footer discreto está em `_Layout.cshtml:101-105`.
 
-**Acessibilidade básica presente:** `lang="pt-BR"`, `viewport`, `aria-label` no toggler e nos botões de fechar alerta, `role="alert"` nos alertas, `<th scope="col">` nas tabelas, labels associados via `asp-for`.
+**Acessibilidade básica presente:** `lang="pt-BR"`, `viewport`, skip link, foco visível, `aria-current="page"` no link ativo, `aria-label` no toggler e nos botões de fechar alerta, `role="alert"` nos alertas, `<th scope="col">` nas tabelas e labels associados via `asp-for`.
 
-**Limitação atual:** não há auditoria formal de acessibilidade (contraste, foco, leitor de tela) nem teste em dispositivo real. **Como seria em produção:** rodar axe/Lighthouse, testar teclado e contraste, e validar com usuários.
+**Limitação atual:** não há auditoria formal de acessibilidade nem teste em dispositivo real ou com leitor de tela. **Como seria em produção:** rodar axe/Lighthouse, testar contraste e tecnologias assistivas e validar com usuários.
 
 ---
 
@@ -162,14 +163,14 @@ flowchart TD
 2. Razor/Tag Helpers geram HTML e URLs a partir do modelo e das rotas; `DateOnly`/`TimeOnly` viram `date`/`time` sem código extra.
 3. A validação é cliente (jQuery unobtrusive) **e** servidor (Data Annotations + `ModelState`); esconder botão é só UX.
 4. `TempData` atravessa o redirect POST-Redirect-GET e é consumido na leitura, exibindo o alerta uma única vez.
-5. A matriz de acesso é garantida nos controllers; responsividade usa Bootstrap local, mas não houve teste em dispositivo real.
+5. A matriz de acesso é garantida nos controllers; responsividade usa Bootstrap local e CSS próprio, verificada em viewports desktop e móvel no navegador, sem teste em dispositivo real.
 
 ## Arquivos para abrir
 
-- `LabAgenda.Web/Views/Shared/_Layout.cshtml` — navbar, alertas, scripts.
-- `LabAgenda.Web/Views/Shared/_ValidationScriptsPartial.cshtml` — validação client-side.
-- `LabAgenda.Web/Views/Agendamentos/Index.cshtml` — tabela, filtros, badges, botão condicional.
-- `LabAgenda.Web/Views/Home/Index.cshtml` e `Views/Shared/Error.cshtml` — landing e erro.
-- `LabAgenda.Web/Views/_ViewImports.cshtml` — `@using` e Tag Helpers.
-- `LabAgenda.Web/wwwroot/css/site.css` — ajustes locais de estilo.
+- `LaboratHora.Web/Views/Shared/_Layout.cshtml` — navbar, alertas, scripts.
+- `LaboratHora.Web/Views/Shared/_ValidationScriptsPartial.cshtml` — validação client-side.
+- `LaboratHora.Web/Views/Agendamentos/Index.cshtml` — tabela, filtros, badges, botão condicional.
+- `LaboratHora.Web/Views/Home/Index.cshtml` e `Views/Shared/Error.cshtml` — landing e erro.
+- `LaboratHora.Web/Views/_ViewImports.cshtml` — `@using` e Tag Helpers.
+- `LaboratHora.Web/wwwroot/css/site.css` — tokens visuais, foco, superfícies, formulários, tabelas, badges e responsividade.
 - Documentos relacionados: [`01-visao-geral-e-arquitetura.md`](01-visao-geral-e-arquitetura.md), [`04-autenticacao-e-autorizacao.md`](04-autenticacao-e-autorizacao.md), [`05-cruds-e-integridade.md`](05-cruds-e-integridade.md), [`06-agendamentos-conflito-e-cancelamento.md`](06-agendamentos-conflito-e-cancelamento.md), [`09-guia-de-apresentacao.md`](09-guia-de-apresentacao.md), [índice](README.md).
