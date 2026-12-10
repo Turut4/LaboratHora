@@ -89,7 +89,7 @@ public class LaboratoriosController : Controller
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(
-        int id, [Bind("Id,Numero,Capacidade,Equipamentos")] Laboratorio model)
+        [FromRoute] int id, [Bind("Id,Numero,Capacidade,Equipamentos")] Laboratorio model)
     {
         if (id != model.Id)
         {

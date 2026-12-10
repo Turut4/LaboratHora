@@ -78,7 +78,7 @@ public class UsuariosController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, UsuarioFormVM model)
+    public async Task<IActionResult> Edit([FromRoute] int id, UsuarioFormVM model)
     {
         if (id != model.Id)
         {
