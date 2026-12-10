@@ -5,12 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LaboratHora.Web.Services;
 
-public record Resultado(
-    bool Sucesso,
-    string? Erro = null,
-    bool NaoAutorizado = false,
-    bool EmailFalhou = false);
-
 public class AgendamentoService
 {
     private readonly AppDbContext _context;

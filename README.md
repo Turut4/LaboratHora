@@ -125,9 +125,9 @@ cancelamento enviam mensagens de verdade.
 |---|---|
 | Login, logout e acesso negado | `LaboratHora.Web/Controllers/AccountController.cs`; views em `Views/Account/` |
 | Autenticação por cookie e claims | `LaboratHora.Web/Program.cs` (`AddAuthentication().AddCookie()`); claims em `AccountController.Login` |
-| Hash de senha (nunca texto puro) | `LaboratHora.Web/Controllers/AccountController.cs` e `UsuariosController.cs` (`PasswordHasher<Usuario>`) |
-| CRUD de usuários (somente Admin) | `LaboratHora.Web/Controllers/UsuariosController.cs`; views em `Views/Usuarios/` |
-| CRUD de laboratórios | `LaboratHora.Web/Controllers/LaboratoriosController.cs`; views em `Views/Laboratorios/` |
+| Hash de senha (nunca texto puro) | `LaboratHora.Web/Controllers/AccountController.cs` e `Services/UsuarioService.cs` (`PasswordHasher<Usuario>`) |
+| CRUD de usuários (somente Admin) | `LaboratHora.Web/Controllers/UsuariosController.cs`; regras em `Services/UsuarioService.cs`; views em `Views/Usuarios/` |
+| CRUD de laboratórios | `LaboratHora.Web/Controllers/LaboratoriosController.cs`; regras em `Services/LaboratorioService.cs`; views em `Views/Laboratorios/` |
 | Criação e listagem de agendamentos | `LaboratHora.Web/Controllers/AgendamentosController.cs`; `Views/Agendamentos/` |
 | Regra de conflito de horário | `LaboratHora.Web/Services/AgendamentoService.cs` (`CriarAsync`) |
 | Cancelamento com justificativa e autorização | `AgendamentoService.CancelarAsync`; `AgendamentosController.Cancelar` (GET/POST) |

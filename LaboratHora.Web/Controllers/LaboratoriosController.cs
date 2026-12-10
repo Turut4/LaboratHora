@@ -1,5 +1,6 @@
 using LaboratHora.Web.Data;
 using LaboratHora.Web.Models;
+using LaboratHora.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,17 +10,13 @@ namespace LaboratHora.Web.Controllers;
 [Authorize]
 public class LaboratoriosController : Controller
 {
-    private const string MensagemVinculo =
-        "Não é possível excluir: existem agendamentos vinculados.";
-
-    private const string MensagemNumeroDuplicado =
-        "Já existe um laboratório com este número.";
-
     private readonly AppDbContext _context;
+    private readonly LaboratorioService _laboratorioService;
 
-    public LaboratoriosController(AppDbContext context)
+    public LaboratoriosController(AppDbContext context, LaboratorioService laboratorioService)
     {
         _context = context;
+        _laboratorioService = laboratorioService;
     }
 
     public async Task<IActionResult> Index()
@@ -58,31 +55,17 @@ public class LaboratoriosController : Controller
     public async Task<IActionResult> Create(
         [Bind("Numero,Capacidade,Equipamentos")] Laboratorio model)
     {
-        model.Numero = (model.Numero ?? string.Empty).Trim();
-        model.Equipamentos = string.IsNullOrWhiteSpace(model.Equipamentos)
-            ? null
-            : model.Equipamentos.Trim();
-
-        if (await _context.Laboratorios.AnyAsync(l => l.Numero == model.Numero))
-        {
-            ModelState.AddModelError(nameof(model.Numero), MensagemNumeroDuplicado);
-        }
+        AdicionarErros(await _laboratorioService.ValidarAsync(model));
 
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        _context.Laboratorios.Add(model);
-
-        try
+        var erros = await _laboratorioService.CriarAsync(model);
+        if (erros.Count > 0)
         {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (ex.EhViolacaoDeUnicidade(out _))
-        {
-            // Corrida entre a checagem acima e o INSERT: o índice único é a garantia final.
-            ModelState.AddModelError(nameof(model.Numero), MensagemNumeroDuplicado);
+            AdicionarErros(erros);
             return View(model);
         }
 
@@ -119,32 +102,17 @@ public class LaboratoriosController : Controller
             return NotFound();
         }
 
-        model.Numero = (model.Numero ?? string.Empty).Trim();
-        model.Equipamentos = string.IsNullOrWhiteSpace(model.Equipamentos)
-            ? null
-            : model.Equipamentos.Trim();
-
-        if (await _context.Laboratorios.AnyAsync(l => l.Numero == model.Numero && l.Id != id))
-        {
-            ModelState.AddModelError(nameof(model.Numero), MensagemNumeroDuplicado);
-        }
+        AdicionarErros(await _laboratorioService.ValidarAsync(model));
 
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        laboratorio.Numero = model.Numero;
-        laboratorio.Capacidade = model.Capacidade;
-        laboratorio.Equipamentos = model.Equipamentos;
-
-        try
+        var erros = await _laboratorioService.AtualizarAsync(laboratorio, model);
+        if (erros.Count > 0)
         {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (ex.EhViolacaoDeUnicidade(out _))
-        {
-            ModelState.AddModelError(nameof(model.Numero), MensagemNumeroDuplicado);
+            AdicionarErros(erros);
             return View(model);
         }
 
@@ -178,26 +146,23 @@ public class LaboratoriosController : Controller
             return NotFound();
         }
 
-        if (await _context.Agendamentos.AnyAsync(a => a.LaboratorioId == id))
-        {
-            TempData["Erro"] = MensagemVinculo;
-            return RedirectToAction(nameof(Index));
-        }
+        var resultado = await _laboratorioService.ExcluirAsync(laboratorio);
 
-        _context.Laboratorios.Remove(laboratorio);
-
-        try
+        if (!resultado.Sucesso)
         {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (ex.EhViolacaoDeChaveEstrangeira())
-        {
-            // Corrida com a criação de um agendamento entre a checagem e o DELETE.
-            TempData["Erro"] = MensagemVinculo;
+            TempData["Erro"] = resultado.Erro;
             return RedirectToAction(nameof(Index));
         }
 
         TempData["Sucesso"] = "Laboratório excluído com sucesso.";
         return RedirectToAction(nameof(Index));
+    }
+
+    private void AdicionarErros(List<(string Campo, string Mensagem)> erros)
+    {
+        foreach (var (campo, mensagem) in erros)
+        {
+            ModelState.AddModelError(campo, mensagem);
+        }
     }
 }

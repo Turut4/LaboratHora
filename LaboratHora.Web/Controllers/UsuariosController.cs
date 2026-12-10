@@ -1,11 +1,9 @@
 using System.Security.Claims;
 using LaboratHora.Web.Data;
-using LaboratHora.Web.Models;
+using LaboratHora.Web.Services;
 using LaboratHora.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
 namespace LaboratHora.Web.Controllers;
@@ -13,21 +11,13 @@ namespace LaboratHora.Web.Controllers;
 [Authorize(Roles = "Admin")]
 public class UsuariosController : Controller
 {
-    private const string MensagemVinculo =
-        "Não é possível excluir: existem agendamentos vinculados.";
-
-    private const string MensagemEmailDuplicado =
-        "Já existe um usuário com este e-mail.";
-
-    private const string MensagemMatriculaDuplicada =
-        "Já existe um usuário com esta matrícula.";
-
     private readonly AppDbContext _context;
-    private readonly PasswordHasher<Usuario> _passwordHasher = new();
+    private readonly UsuarioService _usuarioService;
 
-    public UsuariosController(AppDbContext context)
+    public UsuariosController(AppDbContext context, UsuarioService usuarioService)
     {
         _context = context;
+        _usuarioService = usuarioService;
     }
 
     public async Task<IActionResult> Index()
@@ -50,51 +40,17 @@ public class UsuariosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(UsuarioFormVM model)
     {
-        Normalizar(model);
-
-        if (string.IsNullOrWhiteSpace(model.Senha))
-        {
-            ModelState.AddModelError(nameof(model.Senha), "A senha é obrigatória.");
-        }
-        else if (model.Senha.Length < 6)
-        {
-            ModelState.AddModelError(nameof(model.Senha), "A senha deve ter pelo menos 6 caracteres.");
-        }
-
-        if (await _context.Usuarios.AnyAsync(u => u.Email == model.Email))
-        {
-            ModelState.AddModelError(nameof(model.Email), MensagemEmailDuplicado);
-        }
-
-        if (await _context.Usuarios.AnyAsync(u => u.Matricula == model.Matricula))
-        {
-            ModelState.AddModelError(nameof(model.Matricula), MensagemMatriculaDuplicada);
-        }
+        AdicionarErros(await _usuarioService.ValidarNovoAsync(model));
 
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        var usuario = new Usuario
+        var erros = await _usuarioService.CriarAsync(model);
+        if (erros.Count > 0)
         {
-            Nome = model.Nome,
-            Email = model.Email,
-            Matricula = model.Matricula,
-            Papel = model.Papel
-        };
-        usuario.SenhaHash = _passwordHasher.HashPassword(usuario, model.Senha!);
-
-        _context.Usuarios.Add(usuario);
-
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (ex.EhViolacaoDeUnicidade(out var constraintName))
-        {
-            // Corrida entre a checagem acima e o INSERT: o índice único é a garantia final.
-            AdicionarErroDuplicidade(ModelState, constraintName);
+            AdicionarErros(erros);
             return View(model);
         }
 
@@ -135,65 +91,17 @@ public class UsuariosController : Controller
             return NotFound();
         }
 
-        Normalizar(model);
-
-        if (!string.IsNullOrWhiteSpace(model.Senha) && model.Senha.Length < 6)
-        {
-            ModelState.AddModelError(nameof(model.Senha), "A senha deve ter pelo menos 6 caracteres.");
-        }
-
-        if (await _context.Usuarios.AnyAsync(u => u.Email == model.Email && u.Id != id))
-        {
-            ModelState.AddModelError(nameof(model.Email), MensagemEmailDuplicado);
-        }
-
-        if (await _context.Usuarios.AnyAsync(u => u.Matricula == model.Matricula && u.Id != id))
-        {
-            ModelState.AddModelError(nameof(model.Matricula), MensagemMatriculaDuplicada);
-        }
-
-        if (id == UsuarioAtualId && model.Papel != usuario.Papel)
-        {
-            // Evita que o cookie com o claim antigo continue permitindo ações de Admin.
-            ModelState.AddModelError(
-                nameof(model.Papel),
-                "Você não pode alterar o próprio papel.");
-        }
-        else if (usuario.Papel == Papel.Admin && model.Papel != Papel.Admin)
-        {
-            var outrosAdmins = await _context.Usuarios
-                .CountAsync(u => u.Papel == Papel.Admin && u.Id != id);
-
-            if (outrosAdmins == 0)
-            {
-                ModelState.AddModelError(
-                    nameof(model.Papel),
-                    "Não é possível rebaixar o último administrador do sistema.");
-            }
-        }
+        AdicionarErros(await _usuarioService.ValidarEdicaoAsync(usuario, model, UsuarioAtualId));
 
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        usuario.Nome = model.Nome;
-        usuario.Email = model.Email;
-        usuario.Matricula = model.Matricula;
-        usuario.Papel = model.Papel;
-
-        if (!string.IsNullOrWhiteSpace(model.Senha))
+        var erros = await _usuarioService.AtualizarAsync(usuario, model);
+        if (erros.Count > 0)
         {
-            usuario.SenhaHash = _passwordHasher.HashPassword(usuario, model.Senha);
-        }
-
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (ex.EhViolacaoDeUnicidade(out var constraintName))
-        {
-            AdicionarErroDuplicidade(ModelState, constraintName);
+            AdicionarErros(erros);
             return View(model);
         }
 
@@ -211,7 +119,7 @@ public class UsuariosController : Controller
 
         if (usuario.Id == UsuarioAtualId)
         {
-            TempData["Erro"] = "Você não pode excluir o próprio usuário.";
+            TempData["Erro"] = UsuarioService.MensagemAutoExclusao;
             return RedirectToAction(nameof(Index));
         }
 
@@ -228,38 +136,16 @@ public class UsuariosController : Controller
             return NotFound();
         }
 
-        if (id == UsuarioAtualId)
-        {
-            TempData["Erro"] = "Você não pode excluir o próprio usuário.";
-            return RedirectToAction(nameof(Index));
-        }
+        var resultado = await _usuarioService.ExcluirAsync(usuario, UsuarioAtualId);
 
-        // O claim do cookie pode estar desatualizado após um rebaixamento; confere no banco.
-        var usuarioAtual = await _context.Usuarios
-            .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == UsuarioAtualId);
-
-        if (usuarioAtual?.Papel != Papel.Admin)
+        if (resultado.NaoAutorizado)
         {
             return Forbid();
         }
 
-        if (await _context.Agendamentos.AnyAsync(a => a.UsuarioId == id))
+        if (!resultado.Sucesso)
         {
-            TempData["Erro"] = MensagemVinculo;
-            return RedirectToAction(nameof(Index));
-        }
-
-        _context.Usuarios.Remove(usuario);
-
-        try
-        {
-            await _context.SaveChangesAsync();
-        }
-        catch (DbUpdateException ex) when (ex.EhViolacaoDeChaveEstrangeira())
-        {
-            // Corrida com a criação de um agendamento entre a checagem e o DELETE.
-            TempData["Erro"] = MensagemVinculo;
+            TempData["Erro"] = resultado.Erro;
             return RedirectToAction(nameof(Index));
         }
 
@@ -270,26 +156,11 @@ public class UsuariosController : Controller
     private int UsuarioAtualId =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 
-    private static void AdicionarErroDuplicidade(ModelStateDictionary modelState, string? constraintName)
+    private void AdicionarErros(List<(string Campo, string Mensagem)> erros)
     {
-        if (constraintName?.Contains("Email", StringComparison.OrdinalIgnoreCase) == true)
+        foreach (var (campo, mensagem) in erros)
         {
-            modelState.AddModelError("Email", MensagemEmailDuplicado);
+            ModelState.AddModelError(campo, mensagem);
         }
-        else if (constraintName?.Contains("Matricula", StringComparison.OrdinalIgnoreCase) == true)
-        {
-            modelState.AddModelError("Matricula", MensagemMatriculaDuplicada);
-        }
-        else
-        {
-            modelState.AddModelError(string.Empty, "Já existe um usuário com este e-mail ou matrícula.");
-        }
-    }
-
-    private static void Normalizar(UsuarioFormVM model)
-    {
-        model.Nome = (model.Nome ?? string.Empty).Trim();
-        model.Email = (model.Email ?? string.Empty).Trim().ToLowerInvariant();
-        model.Matricula = (model.Matricula ?? string.Empty).Trim();
     }
 }
